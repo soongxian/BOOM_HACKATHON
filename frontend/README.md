@@ -12,7 +12,7 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Open http://127.0.0.1:3000/. Vite proxies `/api`, `/Parts`, and `/ws` to `VITE_API_TARGET` from `.env`. The local `.env` points to the backend at `http://127.0.0.1:5130`. Restart Vite after changing it. Keep `VITE_API_BASE_URL` unset when using the proxy; setting it makes browser requests go directly to the API and requires CORS. Offline demo records live in memory.
+Open http://127.0.0.1:3000/. Vite proxies `/api`, `/Parts`, and `/ws` to `VITE_API_TARGET` from `.env`, defaulting to `https://outsell-fetch-snout.ngrok-free.dev`. Keep the backend running on port 5130 and start its tunnel with `ngrok http 5130`. HTTP proxy requests include `ngrok-skip-browser-warning` so API calls receive API responses instead of ngrok's browser warning page. To use the backend directly, set `VITE_API_TARGET=http://127.0.0.1:5130`. Restart Vite after changing the target. Keep `VITE_API_BASE_URL` unset when using the proxy; setting it makes browser requests go directly to the API and requires CORS. Offline demo records live in memory.
 
 ```powershell
 npm run build

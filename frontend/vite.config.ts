@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
-  const target = env.VITE_API_TARGET || 'http://127.0.0.1:5242'
+  const target = env.VITE_API_TARGET || 'http://127.0.0.1:5130'
   const httpProxy: ProxyOptions = {
     target,
     changeOrigin: true,

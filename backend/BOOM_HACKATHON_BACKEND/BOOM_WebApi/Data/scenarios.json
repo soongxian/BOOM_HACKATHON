@@ -1,0 +1,446 @@
+{
+  "scenarios": [
+    {
+      "scenario_id": "bicycle-data-check",
+      "title": "Invalid quantity",
+      "expected_outcome": "BLOCKED_HARD_RULE",
+      "baseline": {
+        "part_id": "BIKE-100",
+        "revision": "A",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "BEARING-1",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 2,
+            "scrap_rate": 0,
+            "unit_price": 4.5,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Assembly",
+            "setup_time_min": 5,
+            "run_time_min": 1,
+            "machine_time_min": 0,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 0
+          }
+        ],
+        "scrap_rate": 0
+      },
+      "proposed": {
+        "part_id": "BIKE-100",
+        "revision": "B",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "BEARING-1",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": -2,
+            "scrap_rate": 0,
+            "unit_price": 4.5,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Assembly",
+            "setup_time_min": 5,
+            "run_time_min": 1,
+            "machine_time_min": 0,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 0
+          }
+        ],
+        "scrap_rate": 0
+      }
+    },
+    {
+      "scenario_id": "bicycle-engineering-check",
+      "title": "Short automated operation",
+      "expected_outcome": "BLOCKED_AI_SEMANTIC",
+      "baseline": {
+        "part_id": "BIKE-200",
+        "revision": "A",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "FRAME-2",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 1,
+            "scrap_rate": 0,
+            "unit_price": 30,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Assembly",
+            "setup_time_min": 1,
+            "run_time_min": 2,
+            "machine_time_min": 1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 10
+          }
+        ],
+        "scrap_rate": 0
+      },
+      "proposed": {
+        "part_id": "BIKE-200",
+        "revision": "B",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "FRAME-2",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 1,
+            "scrap_rate": 0,
+            "unit_price": 30,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Automated laser weld",
+            "setup_time_min": 0.1,
+            "run_time_min": 0.1,
+            "machine_time_min": 0.1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 10
+          }
+        ],
+        "scrap_rate": 0
+      }
+    },
+    {
+      "scenario_id": "bicycle-cost-review",
+      "title": "Material price change",
+      "expected_outcome": "COST_REVIEW",
+      "baseline": {
+        "part_id": "BIKE-300",
+        "revision": "A",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "CHAIN-3",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 1,
+            "scrap_rate": 0,
+            "unit_price": 12,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Assembly",
+            "setup_time_min": 5,
+            "run_time_min": 4,
+            "machine_time_min": 1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 12
+          }
+        ],
+        "scrap_rate": 0
+      },
+      "proposed": {
+        "part_id": "BIKE-300",
+        "revision": "B",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "CHAIN-3",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 1,
+            "scrap_rate": 0,
+            "unit_price": 16,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Assembly",
+            "setup_time_min": 5,
+            "run_time_min": 4,
+            "machine_time_min": 1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 12
+          }
+        ],
+        "scrap_rate": 0
+      }
+    },
+    {
+      "scenario_id": "bicycle-investigation",
+      "title": "High variance investigation",
+      "expected_outcome": "VARIANCE_SPIKE",
+      "baseline": {
+        "part_id": "BIKE-400",
+        "revision": "A",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "WHEEL-4",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 1,
+            "scrap_rate": 0,
+            "unit_price": 20,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Assembly",
+            "setup_time_min": 1,
+            "run_time_min": 2,
+            "machine_time_min": 1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 10
+          }
+        ],
+        "scrap_rate": 0
+      },
+      "proposed": {
+        "part_id": "BIKE-400",
+        "revision": "B",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "WHEEL-4",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 1,
+            "scrap_rate": 0,
+            "unit_price": 27,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Assembly",
+            "setup_time_min": 1,
+            "run_time_min": 2,
+            "machine_time_min": 1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 10
+          }
+        ],
+        "scrap_rate": 0
+      }
+    },
+    {
+      "scenario_id": "bicycle-approved",
+      "title": "Clean pass",
+      "expected_outcome": "CLEAN_PASS",
+      "baseline": {
+        "part_id": "BIKE-500",
+        "revision": "A",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "PEDAL-5",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 2,
+            "scrap_rate": 0.01,
+            "unit_price": 5,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Assembly",
+            "setup_time_min": 4,
+            "run_time_min": 2,
+            "machine_time_min": 1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 10
+          }
+        ],
+        "scrap_rate": 0
+      },
+      "proposed": {
+        "part_id": "BIKE-500",
+        "revision": "B",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "PEDAL-5",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 2,
+            "scrap_rate": 0.01,
+            "unit_price": 5,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Assembly",
+            "setup_time_min": 4,
+            "run_time_min": 2,
+            "machine_time_min": 1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 10
+          }
+        ],
+        "scrap_rate": 0
+      }
+    },
+    {
+      "scenario_id": "bicycle-custom",
+      "title": "Custom scenario seed",
+      "expected_outcome": "CUSTOM",
+      "baseline": {
+        "part_id": "BIKE-600",
+        "revision": "A",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "BOLT-6",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 4,
+            "scrap_rate": 0,
+            "unit_price": 0.2,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Final assembly",
+            "setup_time_min": 3,
+            "run_time_min": 1,
+            "machine_time_min": 1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 10
+          }
+        ],
+        "warehouse": {
+          "storage_type": "STANDARD",
+          "storage_days": 5,
+          "storage_rate_per_unit_month": 0.1,
+          "handling_cost_per_unit": 0.2,
+          "packaging_cost_per_unit": 0.1
+        },
+        "logistics": {
+          "freight_mode": "SEA",
+          "freight_cost_per_shipment": 10,
+          "shipment_lot_size": 100,
+          "customs_duty_pct": 0.05,
+          "insurance_cost_per_unit": 0.1
+        },
+        "scrap_rate": 0
+      },
+      "proposed": {
+        "part_id": "BIKE-600",
+        "revision": "B",
+        "type": "MAKE",
+        "uom": "PCS",
+        "qty_per": 1,
+        "children": [
+          {
+            "part_id": "BOLT-6",
+            "revision": "A",
+            "type": "BUY",
+            "uom": "PCS",
+            "qty_per": 4,
+            "scrap_rate": 0,
+            "unit_price": 0.2,
+            "children": [],
+            "routing_steps": []
+          }
+        ],
+        "routing_steps": [
+          {
+            "op_seq": 10,
+            "op_name": "Final assembly",
+            "setup_time_min": 3,
+            "run_time_min": 1,
+            "machine_time_min": 1,
+            "labor_rate_per_hr": 24,
+            "machine_rate_per_hr": 10
+          }
+        ],
+        "warehouse": {
+          "storage_type": "STANDARD",
+          "storage_days": 5,
+          "storage_rate_per_unit_month": 0.1,
+          "handling_cost_per_unit": 0.2,
+          "packaging_cost_per_unit": 0.1
+        },
+        "logistics": {
+          "freight_mode": "SEA",
+          "freight_cost_per_shipment": 10,
+          "shipment_lot_size": 100,
+          "customs_duty_pct": 0.05,
+          "insurance_cost_per_unit": 0.1
+        },
+        "scrap_rate": 0
+      }
+    }
+  ]
+}

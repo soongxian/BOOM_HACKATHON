@@ -1,0 +1,97 @@
+# Visual Studio / .NET
+.vs/
+.vscode/
+[Bb]in/
+[Oo]bj/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.rsuser
+*.sln.docstates
+
+# Test results
+TestResults/
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# ASP.NET / .NET
+wwwroot/lib/
+
+# Entity Framework / Local DB
+*.mdf
+*.ldf
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+logs/
+
+# Angular / Node
+node_modules/
+dist/
+out-tsc/
+.angular/
+.cache/
+
+# npm / yarn / pnpm logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.Local.json
+
+# IDEs
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Coverage
+coverage/
+AI-INSTRUCTIONS.md
+guardrails/architecture-overview.md
+guardrails/README.md
+guardrails/backend/authentication-authorization.md
+guardrails/backend/backend-architecture.md
+guardrails/backend/controllers-and-services.md
+guardrails/backend/data-access-and-database.md
+guardrails/backend/error-handling-and-logging.md
+guardrails/backend/framework-implementation.md
+guardrails/development/development-guidelines.md
+guardrails/development/do-and-dont.md
+guardrails/development/known-limitations.md
+guardrails/development/testing-guidelines.md
+guardrails/integration/data-flow.md
+guardrails/integration/frontend-backend-contracts.md
+guardrails/standards/backend-coding-standards.md
+guardrails/standards/design-principles.md
+guardrails/standards/frontend-coding-standards.md
+guardrails/standards/naming-conventions.md
+guardrails/standards/universal-coding-standards.md

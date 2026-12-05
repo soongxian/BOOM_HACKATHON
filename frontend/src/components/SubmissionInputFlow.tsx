@@ -121,14 +121,14 @@ export default function SubmissionInputFlow({ draft, scenarios, loadingScenario,
               updatePart(current, activeId, (node) => ({ ...node, ...change })))} />
         )}
       </div>
+      <IndustrialFlowCanvas root={root} baseline={baseline} changes={changes}
+        onUpdate={onUpdate} onRun={runCosting} submitting={submitting} running={pipelineRunning} />
       <ManufacturingSettings root={root} baseline={baseline} onUpdate={onUpdate} />
       <ChangeReview changes={changes} onUpdate={onUpdate}
         onRestore={() => onUpdate((current) => ({ ...structuredClone(baseline), revision: current.revision }))} />
       <Disclosure label="Engineering editor & imports" className="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-6">
-        <p className="mt-1 mb-4 text-sm text-product">Full flow canvas, technical fields, JSON / CSV and AI instructions.</p>
+        <p className="mt-1 mb-4 text-sm text-product">Import ERP data, edit JSON / CSV, and add AI instructions.</p>
         <div className="grid min-w-0 gap-4">
-          <IndustrialFlowCanvas root={root} baseline={baseline} changes={changes}
-            onUpdate={onUpdate} onRun={runCosting} submitting={submitting} running={pipelineRunning} />
           <div><ErpImportModal onImport={onImport} /></div>
           <DraftImports root={root} onUpdate={onUpdate} />
           <div className="grid gap-2">

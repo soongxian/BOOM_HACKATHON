@@ -30,7 +30,9 @@ export ConnectionStrings__DbContext='Host=localhost;Database=boom;Username=postg
 
 The initial migration creates the ten tables documented in `instruction/architecture/data/database-schema.md`. Apply migrations before using database-backed routes. One option is to start the host with `Database__ApplyMigrationsOnStartup=true`; migrations are not applied automatically by default.
 
-The API reads the OpenAI model from `OpenAI:MODEL` in `BOOM_WebApi/appsettings.json`, which defaults to `gpt-6.2-sol`. ASP.NET Core accepts `OpenAI__MODEL` as an environment override. The API key uses `OpenAI:API_KEY` in configuration or `OpenAI__API_KEY` as an environment variable. Configure the base URL, timeouts, and mock fallback through the `OpenAI__*` keys.
+Keep the OpenAI API key in the repository-root `.env` file, which Git ignores. On a fresh checkout, copy the root `.env.example` to `.env` and set `OpenAI__API_KEY`. Use `KEY=value` entries, `#` comments, and optional double quotes around values. The backend finds the nearest `.env` by walking up from its executable directory and loads it before creating ASP.NET configuration. Existing process environment variables take precedence. Restart the backend after editing `.env`; the file is not copied into build or publish outputs.
+
+The OpenAI model remains in `OpenAI:MODEL` in `BOOM_WebApi/appsettings.json`, which defaults to `gpt-6.2-sol`. Override it with `OpenAI__MODEL` in `.env` or the process environment. Configure the base URL, timeouts, and mock fallback through the other `OpenAI__*` keys. Deployed environments can supply `OpenAI__API_KEY` directly without a `.env` file.
 
 Without a provider key, the pipeline uses deterministic semantic and investigation fallbacks. Set `use_cached_ai: true` on a JSON submission to explicitly bypass provider calls. Provider failures use deterministic fallback only when that provider's `UseMockFallback` setting is enabled.
 

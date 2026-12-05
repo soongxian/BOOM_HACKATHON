@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import type { JsonObject } from '@/utils/json'
 import * as interaction from './src/utils/productInteraction.js'
 import { ProductScene as Scene } from './src/components/ProductScene'
 import { BomBreakdown as Breakdown } from './src/components/BomBreakdown'
@@ -30,8 +30,11 @@ export const materialChoices = interaction.materialChoices as (current: Original
 export const undoProductChange = interaction.undoProductChange as (root: OriginalBom, change: ProductChange) => OriginalBom
 export const ProductScene = Scene
 export const BomBreakdown = Breakdown
-export const IndustrialFlowCanvas = Canvas as unknown as ComponentType<{
+export type CanvasProps = {
   baseline: OriginalBom; proposed: OriginalBom; onChangeProposed: (root: OriginalBom) => void
   onResetProposed: () => void; mode: string; onRunPipeline: () => void; submitting: boolean
   onInjectAnomaly?: () => void; onImportPayload: (payload: { baseline: OriginalBom; proposed: OriginalBom }) => void; title: string
-}>
+  findings?: JsonObject[]; suggestions?: JsonObject[]; pipelineStatus?: string | null; isRunning?: boolean
+  onApplySuggestion?: (suggestion: JsonObject) => void
+}
+export const IndustrialFlowCanvas = Canvas

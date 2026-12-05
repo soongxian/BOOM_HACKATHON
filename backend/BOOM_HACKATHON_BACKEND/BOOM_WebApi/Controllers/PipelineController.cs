@@ -132,7 +132,7 @@ public sealed class PipelineController(
         {
             return BadRequest(new { error = "Request body must contain valid JSON matching the submission contract." });
         }
-        catch (Exception exception) when (exception is FormatException or IOException or OverflowException)
+        catch (Exception exception) when (exception is FormatException or InvalidDataException or IOException or OverflowException)
         {
             return BadRequest(new { error = exception.Message });
         }

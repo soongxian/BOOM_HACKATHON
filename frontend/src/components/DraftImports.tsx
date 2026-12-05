@@ -3,12 +3,13 @@ import { Button, Label } from '@/components/ui'
 import { flattenBom } from '@/components/BomBreakdown'
 import { parseNonnegative, updatePart } from '@/utils/productInteraction'
 import type { BomNode } from '@/mock/data/everydayProducts'
+import type { JsonValue } from '@/utils/json'
 
 type Edit = { part_id: string; field: string; value: string | number }
 
-function readEdits(text: string, format: 'JSON' | 'CSV'): unknown[] {
+function readEdits(text: string, format: 'JSON' | 'CSV'): JsonValue[] {
   if (format === 'JSON') {
-    const rows: unknown = JSON.parse(text)
+    const rows: JsonValue = JSON.parse(text)
     if (!Array.isArray(rows) || !rows.length) throw new Error('Enter a nonempty JSON array of changes.')
     return rows
   }
@@ -22,7 +23,7 @@ function readEdits(text: string, format: 'JSON' | 'CSV'): unknown[] {
   })
 }
 
-function importChanges(root: BomNode, rows: unknown[]) {
+function importChanges(root: BomNode, rows: JsonValue[]) {
   const parts = new Map(flattenBom(root).map((part) => [part.part_id, part]))
   return rows.reduce<BomNode>((current, row, index) => {
     if (!row || typeof row !== 'object') throw new Error(`Invalid change on row ${index + 1}.`)

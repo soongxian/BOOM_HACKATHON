@@ -3,10 +3,10 @@ import { Badge, Button, Card } from '@/components/ui'
 import Disclosure from '@/components/Disclosure'
 import { deltaColor, signedMoney } from '@/components/CostBridgeWorkbench'
 import { label, record } from '@/utils/analysisPatches'
-import { api, errorMessage, type AuditEntry } from '@/api/client'
+import { api, errorMessage, type AuditEntry, type Submission } from '@/api/client'
 
-function SubmissionEvidence({ id, embedded }: { id: string; embedded: unknown }) {
-  const [loaded, setLoaded] = useState<unknown>()
+function SubmissionEvidence({ id, embedded }: { id: string; embedded?: Submission }) {
+  const [loaded, setLoaded] = useState<Submission>()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const active = useRef<AbortController | null>(null)
@@ -71,7 +71,7 @@ export default function FinanceAuditLog({ entries, loading, error, onRefresh }: 
               const title = label(entry.product ?? entry.product_name ?? entry.title ?? record(evidence.request).title)
               const reviewer = label(entry.reviewer ?? entry.reviewer_name ?? entry.actor ?? decision.actor)
               const comment = label(entry.comment ?? decision.comment)
-              const cost = entry.cost_delta ?? entry.total_cost_delta ?? entry.delta ?? variance.total_cost_delta ?? variance.delta
+              const cost = entry.cost_delta ?? entry.total_cost_delta ?? entry.delta ?? variance.total_cost_delta ?? variance.cost_delta ?? variance.delta
               const delta = typeof cost === 'number' && Number.isFinite(cost) ? cost : null
               const id = entry.submission_id ?? label(evidence.submission_id)
               const auditEvidence = entry.evidence ?? entry.submission

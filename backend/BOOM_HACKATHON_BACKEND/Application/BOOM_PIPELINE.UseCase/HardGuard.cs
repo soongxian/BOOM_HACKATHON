@@ -109,19 +109,24 @@ public static class HardGuard
         for (var index = 0; index < children.Count; index++)
         {
             var child = children[index];
-            if (!string.IsNullOrWhiteSpace(child.PartId) && !childIds.Add(child.PartId))
+            if (child is not null && !string.IsNullOrWhiteSpace(child.PartId) && !childIds.Add(child.PartId))
                 Add(findings, "R6", $"{path}.children[{index}].part_id",
                     "Child part IDs must be unique under a parent.", child.PartId, null, id,
                     patch: new() { ["__dedupe_child"] = child.PartId });
         }
 
         var seqs = new HashSet<int>();
-        var nextSeq = routes.Where(route => route.OpSeq > 0).Select(route => route.OpSeq!.Value).DefaultIfEmpty(0)
+        var nextSeq = routes.Where(route => route is not null && route.OpSeq > 0).Select(route => route.OpSeq!.Value).DefaultIfEmpty(0)
             .Max();
         for (var index = 0; index < routes.Count; index++)
         {
             var route = routes[index];
             var routePath = $"{path}.routing_steps[{index}]";
+            if (route is null)
+            {
+                Add(findings, "R1", routePath, "A routing step is required.", entity: id);
+                continue;
+            }
             if (route.OpSeq is null or <= 0)
             {
                 nextSeq += 10;
@@ -187,7 +192,7 @@ public static class HardGuard
         {
             var child = children[index];
             var childBaseline = baseline?.Children?.FirstOrDefault(candidate =>
-                string.Equals(candidate.PartId, child.PartId?.Trim(), StringComparison.Ordinal));
+                candidate is not null && string.Equals(candidate.PartId, child?.PartId?.Trim(), StringComparison.Ordinal));
             ValidateTree(child, $"{path}.children[{index}]", childBaseline, childAncestors, findings, depth + 1, seen);
         }
 

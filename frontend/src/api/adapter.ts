@@ -1,5 +1,6 @@
 import type { CostingRequest } from '@/components/SubmissionInputFlow'
-import { normalizeSubmission, type Status, type Submission, type SubmissionRequest } from './client'
+import { normalizeSubmission, type Status, type Submission, type SubmissionRequest, type SemanticReport, type CostVariance, type InvestigationReport } from './client'
+import { record, type JsonValue } from '@/utils/json'
 
 export function submissionRequest(input: CostingRequest, threshold: string, cached: boolean): SubmissionRequest {
   const value = Number(threshold)
@@ -32,38 +33,41 @@ export function isProcessingComplete(status: Status) {
   return status === 'AWAITING_FINANCE' || isTerminal(status)
 }
 
-export function snapshot(value: unknown, id: string): Submission | undefined {
-  if (!value || typeof value !== 'object') return undefined
-  const raw = value as Submission & {
-    baseline?: SubmissionRequest['baseline']
-    proposed?: SubmissionRequest['proposed']
-    submitted_by?: string
-    title?: string
-    department?: string
-    change_notes?: string
-    materiality_threshold_pct?: number
-    use_cached_ai?: boolean
-    semantic_report?: unknown
-    cost?: unknown
-    investigation_report?: unknown
+type SnapshotPayload = Partial<Submission> & Partial<SubmissionRequest> & {
+  semantic_report?: SemanticReport | null
+  cost?: CostVariance | null
+  investigation_report?: InvestigationReport | null
+}
+
+export function snapshot(value: JsonValue | undefined, id: string): Submission | undefined {
+  const raw = record(value) as SnapshotPayload
+  if (raw.submission_id !== id || !raw.status || !Object.hasOwn(progress, raw.status) ||
+    typeof raw.created_at !== 'string') return undefined
+  const input = raw.request ?? raw
+  if (!input.baseline || !input.proposed) return undefined
+  try {
+    return normalizeSubmission({
+      ...raw,
+      submission_id: id,
+      status: raw.status,
+      created_at: raw.created_at,
+      request: raw.request ?? {
+        baseline: input.baseline,
+        proposed: input.proposed,
+        submitted_by: input.submitted_by ?? '',
+        title: input.title ?? '',
+        department: input.department ?? '',
+        change_notes: input.change_notes ?? '',
+        materiality_threshold_pct: input.materiality_threshold_pct ?? 5,
+        use_cached_ai: input.use_cached_ai ?? false,
+      },
+      ai_semantic_result: raw.ai_semantic_result ?? raw.semantic_report,
+      variance: raw.variance ?? raw.cost,
+      ai_variance_report: raw.ai_variance_report ?? raw.investigation_report,
+    })
+  } catch {
+    return undefined
   }
-  const state = normalizeSubmission({
-    ...raw,
-    request: raw.request ?? {
-      baseline: raw.baseline,
-      proposed: raw.proposed,
-      submitted_by: raw.submitted_by ?? '',
-      title: raw.title ?? '',
-      department: raw.department ?? '',
-      change_notes: raw.change_notes ?? '',
-      materiality_threshold_pct: raw.materiality_threshold_pct ?? 5,
-      use_cached_ai: raw.use_cached_ai ?? false,
-    },
-    ai_semantic_result: raw.ai_semantic_result ?? raw.semantic_report,
-    variance: raw.variance ?? raw.cost,
-    ai_variance_report: raw.ai_variance_report ?? raw.investigation_report,
-  } as Submission)
-  return state.submission_id === id && Object.hasOwn(progress, state.status) ? state : undefined
 }
 
 export function acceptSnapshot(current: Submission | null, incoming: Submission) {
@@ -74,8 +78,8 @@ export function acceptSnapshot(current: Submission | null, incoming: Submission)
 
 export function readFrame(text: string, id: string) {
   try {
-    const frame = JSON.parse(text)
-    return snapshot(frame?.submission ?? frame?.snapshot ?? frame?.data?.submission ?? frame?.data, id)
+    const frame = record(JSON.parse(text))
+    return snapshot(frame.submission ?? frame.snapshot ?? record(frame.data).submission ?? frame.data, id)
   } catch {
     return undefined
   }

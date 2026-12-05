@@ -1,4 +1,5 @@
 import type { BomNode, RoutingStep } from '../mock/data/everydayProducts'
+import type { JsonObject, JsonValue } from './json'
 
 const routingNumbers = [
   'setup_minutes', 'machine_minutes', 'machine_rate', 'labour_minutes', 'labour_rate', 'headcount', 'labour_overhead',
@@ -12,17 +13,17 @@ export const csvColumns = [
 ] as const
 const required = ['parent_id', 'part_id', 'part_name', 'type', 'qty_per']
 
-function object(value: unknown, path: string): Record<string, unknown> {
+function object(value: JsonValue | undefined, path: string): JsonObject {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(path + ' must be an object.')
-  return value as Record<string, unknown>
+  return value
 }
 
-function name(value: unknown, path: string): string {
+function name(value: JsonValue | undefined, path: string): string {
   if (typeof value !== 'string' || !value.trim()) throw new Error(path + ' is required.')
   return value.trim()
 }
 
-function numeric(value: unknown, path: string, positiveInteger = false): number {
+function numeric(value: JsonValue | undefined, path: string, positiveInteger = false): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 ||
     (positiveInteger && (!Number.isInteger(value) || value < 1))) {
     throw new Error(path + (positiveInteger ? ' must be a positive whole number.' : ' must be a finite nonnegative number.'))
@@ -30,13 +31,13 @@ function numeric(value: unknown, path: string, positiveInteger = false): number 
   return value
 }
 
-function numbers<K extends string>(source: Record<string, unknown>, keys: readonly K[], path: string, integers: string[] = []) {
+function numbers<K extends string>(source: JsonObject, keys: readonly K[], path: string, integers: string[] = []) {
   return Object.fromEntries(keys.map((key) => [key, numeric(source[key], path + '.' + key, integers.includes(key))])) as Record<K, number>
 }
 
-function validateTree(value: unknown): BomNode {
+function validateTree(value: JsonValue): BomNode {
   const ids = new Set<string>()
-  function read(input: unknown, ancestors: string[]): BomNode {
+  function read(input: JsonValue, ancestors: string[]): BomNode {
     const raw = object(input, 'BOM node')
     const id = name(raw.part_id, 'part_id')
     const path = [...ancestors, id].join(' / ')
@@ -119,7 +120,7 @@ function csvTree(text: string) {
   if (new Set(headers).size !== headers.length) throw new Error('CSV contains a duplicate column.')
   for (const key of required) if (!headers.includes(key)) throw new Error('Missing CSV column: ' + key + '.')
   for (const key of headers) if (!(csvColumns as readonly string[]).includes(key)) throw new Error('Unknown CSV column: ' + key + '.')
-  type Row = { parent: string; node: Record<string, unknown>; children: Record<string, unknown>[] }
+  type Row = { parent: string; node: JsonObject; children: JsonObject[] }
   const parts = new Map<string, Row>()
   rows.forEach((cells, index) => {
     if (cells.length !== headers.length) throw new Error('CSV record ' + (index + 2) + ' has the wrong number of columns.')
@@ -129,8 +130,8 @@ function csvTree(text: string) {
     if (parts.has(id)) throw new Error(parts.get(id)?.parent === parent ? 'Duplicate sibling ' + id + '.' : 'Duplicate part ID ' + id + '.')
     const number = (key: string) => row[key] ? Number(row[key]) : undefined
     const group = (keys: readonly string[]) => Object.fromEntries(keys.map((key) => [key, number(key)]))
-    const children: Record<string, unknown>[] = []
-    let steps: unknown = []
+    const children: JsonObject[] = []
+    let steps: JsonValue = []
     if (row.routing_steps) {
       try { steps = JSON.parse(row.routing_steps) } catch { throw new Error(id + ': routing_steps must be a JSON array in a quoted CSV cell.') }
     }

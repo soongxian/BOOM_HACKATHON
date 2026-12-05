@@ -332,6 +332,7 @@ function findNodeInTreeById(root, partId) {
   return walk(root);
 }
 
+/** @param {import('../../configureSupport').CanvasProps} props */
 export function IndustrialFlowCanvas({
   baseline,
   proposed,
@@ -344,9 +345,9 @@ export function IndustrialFlowCanvas({
   mode = "INPUT",
   onRunPipeline,
   submitting = false,
-  onInjectAnomaly,
+  onInjectAnomaly = undefined,
   onImportPayload,
-  onApplySuggestion,
+  onApplySuggestion = undefined,
   title = "",
 }) {
   const [filterMode, setFilterMode] = useState("CHANGED");

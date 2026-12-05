@@ -5,10 +5,11 @@ import { usd } from '@/components/NumberField'
 import { calculateBridge, varianceFields } from '@/mock/costing/bridge'
 import { label, list, record } from '@/utils/analysisPatches'
 import type { Submission } from '@/api/client'
+import type { JsonValue } from '@/utils/json'
 
 const signed = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', signDisplay: 'exceptZero' })
 const percent = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
-const amount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : undefined
+const amount = (value: JsonValue | undefined) => typeof value === 'number' && Number.isFinite(value) ? value : undefined
 export const deltaColor = (value: number) => value >= 0.005 ? 'text-red-700' : value <= -0.005 ? 'text-green-700' : 'text-product'
 export const signedMoney = (value: number) => signed.format(Math.abs(value) < 0.005 ? 0 : value)
 

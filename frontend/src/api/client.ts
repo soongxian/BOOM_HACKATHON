@@ -1,5 +1,6 @@
 import axios from 'axios'
 import type { BomNode, RoutingStep } from '@/mock/data/everydayProducts'
+import { record, type JsonObject, type JsonValue } from '@/utils/json'
 
 const baseURL = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') || ''
 const http = axios.create({ baseURL, timeout: 10000, headers: { Accept: 'application/json' } })
@@ -24,27 +25,62 @@ export type Submission = {
   created_at: string
   status: Status
   request: SubmissionRequest
-  hard_rule_violations?: unknown
-  ai_semantic_result?: unknown
-  variance?: unknown
-  ai_variance_report?: unknown
-  decision?: unknown
-  error?: unknown
+  hard_rule_violations?: Finding[] | { violations?: Finding[] } | null
+  ai_semantic_result?: SemanticReport | Finding[] | null
+  variance?: CostVariance | null
+  ai_variance_report?: InvestigationReport | null
+  decision?: FinanceDecision | null
+  error?: string | null
+}
+
+export type Finding = {
+  rule_id?: string; severity?: string; field?: string; message?: string
+  entity_id?: string | null; part_id?: string; current_value?: JsonValue
+  suggested_value?: JsonValue; suggested_fix?: string | null; patch?: JsonObject | null
+}
+export type SemanticReport = {
+  status?: 'PASS' | 'WARN' | 'BLOCK'; findings?: Finding[]; passed?: boolean
+  cached?: boolean; used_fallback_mock?: boolean; message?: string
+}
+export type CostVariance = Partial<Record<
+  'old_standard_cost' | 'new_standard_cost' | 'cost_delta' | 'cost_delta_pct' |
+  'price_variance' | 'usage_scrap_variance' | 'labor_variance' | 'machine_variance' |
+  'routing_rate_time_variance_total' | 'warehouse_variance' | 'logistics_variance' |
+  'structural_variance' | 'reconciliation_residual' | 'baseline_total' | 'proposed_total' |
+  'delta' | 'delta_pct' | 'total_cost_delta' | 'total_cost_delta_pct' | 'price_variance_total' |
+  'usage_scrap_variance_total' | 'labor_variance_total' | 'machine_variance_total' |
+  'warehouse_variance_total' | 'logistics_variance_total' | 'structural_variance_total', number | null>> & {
+  material?: boolean
+  material_diffs?: JsonObject[]; routing_diffs?: JsonObject[]
+  warehouse_diffs?: JsonObject[]; logistics_diffs?: JsonObject[]
+}
+export type InvestigationReport = {
+  risk_level?: string; executive_summary?: string; recommended_action?: string
+  root_causes?: { entity_id: string; description: string; impact: number; impact_pct: number }[]
+  follow_up_questions?: string[]
+  value_suggestions?: {
+    entity_id: string; field: string; current_value?: JsonValue; suggested_value?: JsonValue
+    estimated_delta_per_unit: number; patch: JsonObject
+  }[]
+  cached?: boolean; used_fallback_mock?: boolean; mode?: string; model_used?: string
 }
 
 export type Decision = 'APPROVED' | 'REJECTED'
 export type FinanceAction = { action: 'APPROVE' | 'REJECT'; actor: string; comment?: string }
-export type AuditEntry = Record<string, unknown> & {
+export type FinanceDecision = Omit<FinanceAction, 'comment'> & { comment?: string | null; decided_at?: string }
+export type AuditEntry = JsonObject & {
   submission_id?: string
   created_at?: string
   decided_at?: string
   reviewer_name?: string
   delta?: number
-  decision?: unknown
+  decision?: FinanceDecision | string | null
   status?: string
+  evidence?: Submission
+  submission?: Submission
 }
 export type CatalogScenario = { id?: string; scenario_id?: string; title?: string; name?: string; baseline?: BomNode; proposed?: BomNode }
-export type ScenarioPair = { baseline: BomNode; proposed: BomNode; mutations: unknown[] }
+export type ScenarioPair = { baseline: BomNode; proposed: BomNode; mutations: JsonValue[] }
 type ScenarioCatalogResponse = CatalogScenario[] | { scenarios?: CatalogScenario[] }
 type WireRoutingStep = Partial<RoutingStep> & {
   op_seq?: number; op_name?: string; setup_time_min?: number; run_time_min?: number
@@ -67,6 +103,7 @@ type WireBomNode = Omit<Partial<BomNode>, 'children' | 'routing_steps' | 'wareho
 }
 
 export function normalizeBom(node: BomNode | WireBomNode): BomNode {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) throw new Error('The API returned an invalid BOM node.')
   const value = node as WireBomNode
   return {
     ...value,
@@ -100,7 +137,7 @@ export function normalizeBom(node: BomNode | WireBomNode): BomNode {
   } as BomNode
 }
 
-function toWireBom(node: BomNode): Record<string, unknown> {
+function toWireBom(node: BomNode): WireBomNode {
   return {
     part_id: node.part_id, part_name: node.part_name, revision: node.revision, type: node.type,
     uom: node.uom, qty_per: node.qty_per, scrap_rate: node.scrap_rate, unit_price: node.unit_price,
@@ -130,7 +167,27 @@ function toWireBom(node: BomNode): Record<string, unknown> {
 
 export function normalizeSubmission(value: Submission): Submission {
   const request = value.request as SubmissionRequest & { baseline: WireBomNode; proposed: WireBomNode }
-  return { ...value, request: { ...request, baseline: normalizeBom(request.baseline), proposed: normalizeBom(request.proposed) } }
+  return {
+    ...value,
+    variance: value.variance ? normalizeVariance(value.variance) : value.variance,
+    request: { ...request, baseline: normalizeBom(request.baseline), proposed: normalizeBom(request.proposed) },
+  }
+}
+
+const costAliases = {
+  total_cost_delta: 'cost_delta', total_cost_delta_pct: 'cost_delta_pct',
+  price_variance_total: 'price_variance', usage_scrap_variance_total: 'usage_scrap_variance',
+  labor_variance_total: 'labor_variance', machine_variance_total: 'machine_variance',
+  warehouse_variance_total: 'warehouse_variance', logistics_variance_total: 'logistics_variance',
+  structural_variance_total: 'structural_variance',
+} as const
+
+export function normalizeVariance(value: CostVariance): CostVariance {
+  const result = { ...value }
+  for (const key of Object.keys(costAliases) as (keyof typeof costAliases)[]) {
+    result[key] ??= value[costAliases[key]]
+  }
+  return result
 }
 
 function normalizeCatalog(value: ScenarioCatalogResponse): CatalogScenario[] | undefined {
@@ -184,20 +241,21 @@ export function socketUrl(id: string, supplied?: string) {
   return url.toString()
 }
 
-export function unreachable(error: unknown) {
+export function unreachable<T>(error: T) {
   return axios.isAxiosError(error) && (
     error.response?.headers['x-boom-api-unreachable'] === '1' ||
     (!error.response && error.code === 'ERR_NETWORK')
   )
 }
 
-export const isConflict = (error: unknown) => axios.isAxiosError(error) && error.response?.status === 409
+export const isConflict = <T,>(error: T) => axios.isAxiosError(error) && error.response?.status === 409
 
-export function errorMessage(error: unknown) {
-  if (axios.isAxiosError(error)) {
-    const body = error.response?.data
+export function errorMessage<T>(error: T) {
+  if (axios.isAxiosError<JsonValue>(error)) {
+    const body = record(error.response?.data)
     if (typeof body?.detail === 'string') return body.detail
     if (typeof body?.message === 'string') return body.message
+    if (typeof body.error === 'string') return body.error
     if (error.response) return 'The API returned HTTP ' + error.response.status + '.'
   }
   return error instanceof Error ? error.message : 'The request could not be completed.'

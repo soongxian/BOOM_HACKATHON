@@ -9,6 +9,7 @@ public static class SuggestionEnricher
     public static List<ValueSuggestion> Create(BomNode baseline, BomNode proposed)
     {
         var suggestions = new List<ValueSuggestion>();
+        decimal? proposedCost = null;
         var baselineById = Flatten(baseline).Where(node => !string.IsNullOrWhiteSpace(node.PartId))
             .GroupBy(node => node.PartId!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
@@ -46,7 +47,8 @@ public static class SuggestionEnricher
                 string.Equals(candidate.PartId, entityId, StringComparison.Ordinal));
             if (target is null) return;
             apply(target);
-            var estimated = Costing.Total(clone) - Costing.Total(proposed);
+            proposedCost ??= Costing.Total(proposed);
+            var estimated = Costing.Total(clone) - proposedCost.Value;
             suggestions.Add(new ValueSuggestion
             {
                 EntityId = entityId!, Field = field, CurrentValue = current, SuggestedValue = suggested,

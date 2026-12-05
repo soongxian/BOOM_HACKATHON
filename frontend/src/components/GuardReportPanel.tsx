@@ -2,13 +2,14 @@ import { Badge, Button, Card } from '@/components/ui'
 import { label, list, record, resolvePatch, type DraftPatch } from '@/utils/analysisPatches'
 import { flattenBom } from '@/utils/productInteraction'
 import type { Submission } from '@/api/client'
+import type { JsonObject } from '@/utils/json'
 
 const fieldNames: Record<string, string> = {
   qty_per: 'Quantity per parent', unit_price: 'Supplier price', material_spec: 'Material',
   scrap_rate: 'Scrap rate', standard_lot_size: 'Lot size',
 }
 
-function findingTitle(item: Record<string, unknown>, submission: Submission) {
+function findingTitle(item: JsonObject, submission: Submission) {
   const id = label(item.entity_id ?? item.part_id ?? item.entity)
   const part = flattenBom(submission.request.proposed).find((node) => node.part_id === id)
   const rawField = label(item.field).split('.').at(-1) ?? ''

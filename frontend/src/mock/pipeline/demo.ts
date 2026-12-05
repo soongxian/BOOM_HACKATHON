@@ -8,10 +8,11 @@ export function demoSnapshots(request: SubmissionRequest): Submission[] {
   }
   const baseline = estimateCost(request.baseline)
   const proposed = estimateCost(request.proposed)
+  const approvedParts = flattenBom(request.baseline)
   const violations = flattenBom(request.proposed)
     .filter((part) => !Number.isFinite(part.qty_per) || part.qty_per < 0)
     .map((part) => {
-      const original = flattenBom(request.baseline).find((node) => node.part_id === part.part_id)
+      const original = approvedParts.find((node) => node.part_id === part.part_id)
       return {
         severity: 'error', rule_id: 'NEGATIVE_QUANTITY', part_id: part.part_id, field: 'qty_per',
         message: part.part_name + ' has an invalid quantity.', current_value: part.qty_per,

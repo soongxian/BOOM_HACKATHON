@@ -1,0 +1,17 @@
+.flow-dot-grid {
+  background-color: #F8FAFC;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='1' cy='1' r='1' fill='%23CBD5E1'/%3E%3C/svg%3E");
+  background-size: 20px 20px;
+}
+
+@keyframes flowDash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.flow-edge-running {
+  stroke-dasharray: 6 4;
+  animation: flowDash 0.8s linear infinite;
+}
+

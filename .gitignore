@@ -76,5 +76,36 @@ desktop.ini
 # Coverage
 coverage/
 AI-INSTRUCTIONS.md
+<<<<<<< HEAD
 guardrails/
 instruction/
+=======
+guardrails/architecture-overview.md
+guardrails/README.md
+guardrails/backend/authentication-authorization.md
+guardrails/backend/backend-architecture.md
+guardrails/backend/controllers-and-services.md
+guardrails/backend/data-access-and-database.md
+guardrails/backend/error-handling-and-logging.md
+guardrails/backend/framework-implementation.md
+guardrails/development/development-guidelines.md
+guardrails/development/do-and-dont.md
+guardrails/development/known-limitations.md
+guardrails/development/testing-guidelines.md
+guardrails/integration/data-flow.md
+guardrails/integration/frontend-backend-contracts.md
+guardrails/standards/backend-coding-standards.md
+guardrails/standards/design-principles.md
+guardrails/standards/frontend-coding-standards.md
+guardrails/standards/naming-conventions.md
+guardrails/standards/universal-coding-standards.md
+instruction/architecture/controllers-and-layers.md
+instruction/architecture/layers-and-dependencies.md
+instruction/architecture/README.md
+instruction/architecture/api/controllers.md
+instruction/architecture/api/scenarios-and-tests.md
+instruction/architecture/data/database-schema.md
+instruction/architecture/runtime/costing-and-enrichment.md
+instruction/architecture/runtime/hard-guard-rules.md
+instruction/architecture/runtime/pipeline-and-integrations.md
+>>>>>>> 53f7d886d3a2f59e1ba78bd8ae2dea80da56ceb3

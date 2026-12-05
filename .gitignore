@@ -95,3 +95,12 @@ guardrails/standards/design-principles.md
 guardrails/standards/frontend-coding-standards.md
 guardrails/standards/naming-conventions.md
 guardrails/standards/universal-coding-standards.md
+instruction/architecture/controllers-and-layers.md
+instruction/architecture/layers-and-dependencies.md
+instruction/architecture/README.md
+instruction/architecture/api/controllers.md
+instruction/architecture/api/scenarios-and-tests.md
+instruction/architecture/data/database-schema.md
+instruction/architecture/runtime/costing-and-enrichment.md
+instruction/architecture/runtime/hard-guard-rules.md
+instruction/architecture/runtime/pipeline-and-integrations.md

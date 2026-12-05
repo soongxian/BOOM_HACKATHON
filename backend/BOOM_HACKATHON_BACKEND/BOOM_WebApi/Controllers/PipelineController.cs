@@ -1,16 +1,22 @@
+using System.Globalization;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
-using BOOM_HACKATHON_BACKEND.Application.Pipeline;
+using BOOM_PIPELINE.UseCase;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BOOM_WebApi.Controllers;
 
 [ApiController]
 [Route("api")]
-public sealed class PipelineController(PipelineService pipeline, IConfiguration configuration, ILogger<PipelineController> logger) : ControllerBase
+public sealed class PipelineController(
+    PipelineService pipeline,
+    IConfiguration configuration,
+    ILogger<PipelineController> logger) : ControllerBase
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+        { PropertyNameCaseInsensitive = true };
+
     private const long MaxRequestBytes = 4_200_000;
     private const long MaxCsvFileBytes = 2_000_000;
 
@@ -20,12 +26,16 @@ public sealed class PipelineController(PipelineService pipeline, IConfiguration 
         var openAi = !string.IsNullOrWhiteSpace(configuration["OPENAI_API_KEY"] ?? configuration["OpenAI:ApiKey"]);
         var gemini = !string.IsNullOrWhiteSpace(configuration["GEMINI_API_KEY"] ?? configuration["Gemini:ApiKey"]);
         var provider = openAi ? "OpenAI" : gemini ? "Gemini" : "none";
-        var model = openAi ? configuration["OpenAI:Model"] ?? "gpt-6.1-terra" : gemini ? configuration["Gemini:Model"] ?? "gemini-2.5-flash" : null;
+        var model = openAi ? configuration["OpenAI:Model"] ?? "gpt-6.1-terra" :
+            gemini ? configuration["Gemini:Model"] ?? "gemini-2.5-flash" : null;
         return Ok(new
         {
             status = "ok", ai_provider = provider, ai_model = model,
             openai_key_configured = openAi, gemini_key_configured = gemini,
-            mock_fallback_enabled = openAi ? IsEnabled(configuration["OpenAI:UseMockFallback"]) : gemini && IsEnabled(configuration["Gemini:UseMockFallback"])
+            mock_fallback_enabled =
+                openAi
+                    ? IsEnabled(configuration["OpenAI:UseMockFallback"])
+                    : gemini && IsEnabled(configuration["Gemini:UseMockFallback"])
         });
     }
 
@@ -45,7 +55,10 @@ public sealed class PipelineController(PipelineService pipeline, IConfiguration 
         {
             using var document = await JsonDocument.ParseAsync(Request.Body, cancellationToken: cancellationToken);
             var root = document.RootElement;
-            var baselineElement = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("baseline", out var wrapped) ? wrapped : root;
+            var baselineElement =
+                root.ValueKind == JsonValueKind.Object && root.TryGetProperty("baseline", out var wrapped)
+                    ? wrapped
+                    : root;
             var baseline = baselineElement.Deserialize<BomNode>(JsonOptions);
             if (baseline is null) return BadRequest(new { error = "A baseline BOM is required." });
             var findings = HardGuard.CheckSingle(baseline);
@@ -54,7 +67,10 @@ public sealed class PipelineController(PipelineService pipeline, IConfiguration 
             if (result.Error is not null) return BadRequest(new { error = result.Error });
             return Ok(new { baseline, proposed = result.Proposed, mutations = result.Mutations });
         }
-        catch (JsonException) { return BadRequest(new { error = "Request body must contain valid JSON." }); }
+        catch (JsonException)
+        {
+            return BadRequest(new { error = "Request body must contain valid JSON." });
+        }
     }
 
     [HttpPost("submissions")]
@@ -64,13 +80,16 @@ public sealed class PipelineController(PipelineService pipeline, IConfiguration 
         try
         {
             SubmissionRequest request;
-            if (Request.ContentType?.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) == true && Request.HasFormContentType)
+            if (Request.ContentType?.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) == true &&
+                Request.HasFormContentType)
             {
                 var form = await Request.ReadFormAsync(cancellationToken);
                 var baselineFile = form.Files.GetFile("baseline");
                 var proposedFile = form.Files.GetFile("proposed");
-                if (baselineFile is null || proposedFile is null || baselineFile.Length == 0 || proposedFile.Length == 0)
-                    return BadRequest(new { error = "Multipart requests require nonempty baseline and proposed CSV files." });
+                if (baselineFile is null || proposedFile is null || baselineFile.Length == 0 ||
+                    proposedFile.Length == 0)
+                    return BadRequest(new
+                        { error = "Multipart requests require nonempty baseline and proposed CSV files." });
                 if (baselineFile.Length > MaxCsvFileBytes || proposedFile.Length > MaxCsvFileBytes)
                     return BadRequest(new { error = "Each CSV file must be no larger than 2 MB." });
                 await using var baselineStream = baselineFile.OpenReadStream();
@@ -79,16 +98,20 @@ public sealed class PipelineController(PipelineService pipeline, IConfiguration 
                 {
                     Baseline = await CsvImport.ParseAsync(baselineStream, cancellationToken),
                     Proposed = await CsvImport.ParseAsync(proposedStream, cancellationToken),
-                    SubmittedBy = form["submitted_by"], Title = form["title"], Department = form["department"], ChangeNotes = form["change_notes"],
+                    SubmittedBy = form["submitted_by"], Title = form["title"], Department = form["department"],
+                    ChangeNotes = form["change_notes"],
                     MaterialityThresholdPct = ParseDecimal(form["materiality_threshold_pct"])
                 };
             }
             else if (Request.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) == true)
             {
-                request = await JsonSerializer.DeserializeAsync<SubmissionRequest>(Request.Body, JsonOptions, cancellationToken)
-                    ?? throw new JsonException("Request body is empty.");
+                request = await JsonSerializer.DeserializeAsync<SubmissionRequest>(Request.Body, JsonOptions,
+                              cancellationToken)
+                          ?? throw new JsonException("Request body is empty.");
             }
-            else return StatusCode(StatusCodes.Status415UnsupportedMediaType, new { error = "Content-Type must be application/json or multipart/form-data." });
+            else
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType,
+                    new { error = "Content-Type must be application/json or multipart/form-data." });
 
             var outcome = await pipeline.CreateAsync(request, cancellationToken);
             if (outcome.Kind == "invalid") return BadRequest(new { error = outcome.Message });
@@ -98,7 +121,10 @@ public sealed class PipelineController(PipelineService pipeline, IConfiguration 
             Response.Headers["Location"] = $"/api/submissions/{id:D}";
             return Accepted(new { submission_id = id, ws_url = wsUrl });
         }
-        catch (JsonException) { return BadRequest(new { error = "Request body must contain valid JSON matching the submission contract." }); }
+        catch (JsonException)
+        {
+            return BadRequest(new { error = "Request body must contain valid JSON matching the submission contract." });
+        }
         catch (Exception exception) when (exception is FormatException or IOException or OverflowException)
         {
             return BadRequest(new { error = exception.Message });
@@ -113,7 +139,8 @@ public sealed class PipelineController(PipelineService pipeline, IConfiguration 
     }
 
     [HttpPost("submissions/{id:guid}/decision")]
-    public async Task<IActionResult> Decide(Guid id, [FromBody] DecisionRequest? request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Decide(Guid id, [FromBody] DecisionRequest? request,
+        CancellationToken cancellationToken)
     {
         if (request is null) return BadRequest(new { error = "A decision body is required." });
         var outcome = await pipeline.DecideAsync(id, request, cancellationToken);
@@ -134,15 +161,26 @@ public sealed class PipelineController(PipelineService pipeline, IConfiguration 
         return Ok(records.Select(record => new
         {
             audit_id = record.Id, submission_id = record.SubmissionId, reviewer_name = record.ReviewerName,
-            decision = record.Decision, comment = record.Comment, delta = record.SnapshotDelta, decided_at = record.DecidedAt
+            decision = record.Decision, comment = record.Comment, delta = record.SnapshotDelta,
+            decided_at = record.DecidedAt
         }));
     }
 
     [HttpGet("/ws/pipeline/{id:guid}")]
     public async Task StreamPipeline(Guid id, CancellationToken cancellationToken)
     {
-        if (!HttpContext.WebSockets.IsWebSocketRequest) { Response.StatusCode = StatusCodes.Status400BadRequest; return; }
-        if (await pipeline.GetAsync(id, cancellationToken) is null) { Response.StatusCode = StatusCodes.Status404NotFound; return; }
+        if (!HttpContext.WebSockets.IsWebSocketRequest)
+        {
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        if (await pipeline.GetAsync(id, cancellationToken) is null)
+        {
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
         using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync();
         long lastEventId = 0;
         try
@@ -156,18 +194,31 @@ public sealed class PipelineController(PipelineService pipeline, IConfiguration 
                     await socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancellationToken);
                     lastEventId = item.Id;
                 }
+
                 var state = await pipeline.GetAsync(id, cancellationToken);
                 if (state is null || IsTerminal(state.Status)) break;
                 await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
             }
-            if (socket.State == WebSocketState.Open) await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Pipeline stream complete", cancellationToken);
+
+            if (socket.State == WebSocketState.Open)
+                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Pipeline stream complete",
+                    cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
-        catch (WebSocketException exception) { logger.LogInformation("Pipeline WebSocket client disconnected for {SubmissionId}: {FailureType}", id, exception.GetType().Name); }
+        catch (WebSocketException exception)
+        {
+            logger.LogInformation("Pipeline WebSocket client disconnected for {SubmissionId}: {FailureType}", id,
+                exception.GetType().Name);
+        }
     }
 
     private static bool IsEnabled(string? value) => bool.TryParse(value, out var enabled) && enabled;
-    private static decimal? ParseDecimal(string? value) => string.IsNullOrWhiteSpace(value) ? null : decimal.Parse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture);
-    private static bool IsTerminal(string status) => status is PipelineStatuses.BlockedHardRule or PipelineStatuses.BlockedAiSemantic or PipelineStatuses.Failed or "FINANCE_APPROVED" or "FINANCE_REJECTED";
 
+    private static decimal? ParseDecimal(string? value) => string.IsNullOrWhiteSpace(value)
+        ? null
+        : decimal.Parse(value, NumberStyles.Number,
+            CultureInfo.InvariantCulture);
+
+    private static bool IsTerminal(string status) => status is PipelineStatuses.BlockedHardRule
+        or PipelineStatuses.BlockedAiSemantic or PipelineStatuses.Failed or "FINANCE_APPROVED" or "FINANCE_REJECTED";
 }

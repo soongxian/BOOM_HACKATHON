@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 
-namespace BOOM_HACKATHON_BACKEND.Application.Pipeline;
+namespace BOOM_PIPELINE.UseCase;
 
 public sealed class PipelineService(IPipelineStore store, IPipelineAi ai, ILogger<PipelineService> logger)
 {
@@ -35,11 +35,17 @@ public sealed class PipelineService(IPipelineStore store, IPipelineAi ai, ILogge
         return new("accepted", state);
     }
 
-    public Task<SubmissionState?> GetAsync(Guid id, CancellationToken cancellationToken) => store.GetAsync(id, cancellationToken);
-    public Task<IReadOnlyList<AuditRecord>> GetAuditLogsAsync(CancellationToken cancellationToken) => store.GetAuditLogsAsync(cancellationToken);
-    public Task<IReadOnlyList<PipelineEvent>> GetEventsAfterAsync(Guid id, long afterId, CancellationToken cancellationToken) => store.GetEventsAfterAsync(id, afterId, cancellationToken);
+    public Task<SubmissionState?> GetAsync(Guid id, CancellationToken cancellationToken) =>
+        store.GetAsync(id, cancellationToken);
 
-    public async Task<PipelineOutcome> DecideAsync(Guid id, DecisionRequest request, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<AuditRecord>> GetAuditLogsAsync(CancellationToken cancellationToken) =>
+        store.GetAuditLogsAsync(cancellationToken);
+
+    public Task<IReadOnlyList<PipelineEvent>> GetEventsAfterAsync(Guid id, long afterId,
+        CancellationToken cancellationToken) => store.GetEventsAfterAsync(id, afterId, cancellationToken);
+
+    public async Task<PipelineOutcome> DecideAsync(Guid id, DecisionRequest request,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Action) || string.IsNullOrWhiteSpace(request.Actor))
             return new("invalid", Message: "Action and actor are required.");
@@ -75,13 +81,15 @@ public sealed class PipelineService(IPipelineStore store, IPipelineAi ai, ILogge
                     {
                         state.Status = PipelineStatuses.BlockedHardRule;
                         state.CompletedAt = DateTime.UtcNow;
-                        await store.SaveAsync(state, "BLOCKED", "HardGuard found blocking validation issues.", cancellationToken);
+                        await store.SaveAsync(state, "BLOCKED", "HardGuard found blocking validation issues.",
+                            cancellationToken);
                     }
                     else
                     {
                         state.Status = PipelineStatuses.HardPassed;
                         await store.SaveAsync(state, "HARD_PASSED", "HardGuard checks passed.", cancellationToken);
                     }
+
                     break;
                 case PipelineStatuses.HardPassed:
                     state.SemanticReport = await ai.ReviewSemanticsAsync(state, cancellationToken);
@@ -89,35 +97,43 @@ public sealed class PipelineService(IPipelineStore store, IPipelineAi ai, ILogge
                     {
                         state.Status = PipelineStatuses.BlockedAiSemantic;
                         state.CompletedAt = DateTime.UtcNow;
-                        await store.SaveAsync(state, "BLOCKED", "Semantic review found blocking issues.", cancellationToken);
+                        await store.SaveAsync(state, "BLOCKED", "Semantic review found blocking issues.",
+                            cancellationToken);
                     }
                     else
                     {
                         state.Status = PipelineStatuses.AiPassed;
                         await store.SaveAsync(state, "AI_PASSED", "Semantic review completed.", cancellationToken);
                     }
+
                     break;
                 case PipelineStatuses.AiPassed:
                     state.Cost = Costing.Compare(state.Baseline, state.Proposed);
                     state.Status = PipelineStatuses.Costed;
-                    await store.SaveAsync(state, "COSTED", "Baseline and proposed costs were compared.", cancellationToken);
+                    await store.SaveAsync(state, "COSTED", "Baseline and proposed costs were compared.",
+                        cancellationToken);
                     break;
                 case PipelineStatuses.Costed:
-                    if (Math.Abs(state.Cost?.CostDeltaPct ?? 0m) >= state.MaterialityThresholdPct || state.SemanticReport?.Status == "WARN")
+                    if (Math.Abs(state.Cost?.CostDeltaPct ?? 0m) >= state.MaterialityThresholdPct ||
+                        state.SemanticReport?.Status == "WARN")
                     {
                         state.InvestigationReport = await ai.InvestigateAsync(state, cancellationToken);
                         state.Status = PipelineStatuses.Investigated;
-                        await store.SaveAsync(state, "INVESTIGATED", "Variance investigation completed.", cancellationToken);
+                        await store.SaveAsync(state, "INVESTIGATED", "Variance investigation completed.",
+                            cancellationToken);
                     }
                     else
                     {
                         state.Status = PipelineStatuses.AwaitingFinance;
-                        await store.SaveAsync(state, "AWAITING_FINANCE", "Pipeline processing completed; finance review is ready.", cancellationToken);
+                        await store.SaveAsync(state, "AWAITING_FINANCE",
+                            "Pipeline processing completed; finance review is ready.", cancellationToken);
                     }
+
                     break;
                 case PipelineStatuses.Investigated:
                     state.Status = PipelineStatuses.AwaitingFinance;
-                    await store.SaveAsync(state, "AWAITING_FINANCE", "Pipeline processing completed; finance review is ready.", cancellationToken);
+                    await store.SaveAsync(state, "AWAITING_FINANCE",
+                        "Pipeline processing completed; finance review is ready.", cancellationToken);
                     break;
                 default:
                     return false;
@@ -129,12 +145,14 @@ public sealed class PipelineService(IPipelineStore store, IPipelineAi ai, ILogge
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Pipeline processing failed for {SubmissionId} at stage {Stage}", state.SubmissionId, previousStatus);
+            logger.LogError(exception, "Pipeline processing failed for {SubmissionId} at stage {Stage}",
+                state.SubmissionId, previousStatus);
             state.Status = PipelineStatuses.Failed;
             state.Error = "Pipeline processing failed. Please contact an administrator.";
             state.CompletedAt = DateTime.UtcNow;
             await store.SaveAsync(state, "FAILED", state.Error, cancellationToken);
         }
+
         return true;
     }
 }
@@ -153,11 +171,21 @@ public static class BomMutator
         var candidates = new List<(string Name, Action Apply)>();
         foreach (var node in nodes)
         {
-            if (node.Type == "BUY") candidates.Add(("purchased_price_adjusted", () => node.UnitPrice = (node.UnitPrice ?? 0m) * 1.05m + 0.01m));
-            if (node.Type == "MAKE" && node.RoutingSteps?.Count > 0) candidates.Add(("routing_time_increased", () => node.RoutingSteps[0].RunTimeMin = (node.RoutingSteps[0].RunTimeMin ?? 0m) * 1.1m + 0.1m));
-            if (node.Warehouse is not null) candidates.Add(("warehouse_dwell_increased", () => node.Warehouse.StorageDays = (node.Warehouse.StorageDays ?? 0m) + 3m));
-            if (node.Logistics is not null) candidates.Add(("freight_cost_increased", () => node.Logistics.FreightCostPerShipment = (node.Logistics.FreightCostPerShipment ?? 0m) * 1.15m + 1m));
+            if (node.Type == "BUY")
+                candidates.Add(("purchased_price_adjusted",
+                    () => node.UnitPrice = (node.UnitPrice ?? 0m) * 1.05m + 0.01m));
+            if (node.Type == "MAKE" && node.RoutingSteps?.Count > 0)
+                candidates.Add(("routing_time_increased",
+                    () => node.RoutingSteps[0].RunTimeMin = (node.RoutingSteps[0].RunTimeMin ?? 0m) * 1.1m + 0.1m));
+            if (node.Warehouse is not null)
+                candidates.Add(("warehouse_dwell_increased",
+                    () => node.Warehouse.StorageDays = (node.Warehouse.StorageDays ?? 0m) + 3m));
+            if (node.Logistics is not null)
+                candidates.Add(("freight_cost_increased",
+                    () => node.Logistics.FreightCostPerShipment =
+                        (node.Logistics.FreightCostPerShipment ?? 0m) * 1.15m + 1m));
         }
+
         if (candidates.Count == 0) return new(null, "No eligible mutation was found for this BOM.", []);
         var mutationCount = Math.Min(Random.Shared.Next(1, 3), candidates.Count);
         var selected = candidates.OrderBy(_ => Random.Shared.Next()).Take(mutationCount).ToArray();

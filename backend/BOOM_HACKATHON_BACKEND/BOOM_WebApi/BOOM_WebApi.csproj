@@ -1,17 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup>
-    <Content Update="Data/scenarios.json" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <ProjectReference Include="../Application/BOOM_PART.UseCase/BOOM_PART.UseCase.csproj" />
-    <ProjectReference Include="../Application/BOOM_PIPELINE.UseCase/BOOM_PIPELINE.UseCase.csproj" />
-    <ProjectReference Include="../Infrastructure/DatabaseContext/DatabaseContext.csproj" />
-    <PackageReference Include="MediatR" Version="12.5.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
-  </ItemGroup>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+    <ItemGroup>
+        <Content Update="Data/scenarios.json" CopyToOutputDirectory="PreserveNewest"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <ProjectReference Include="../Application/BOOM_PART.UseCase/BOOM_PART.UseCase.csproj"/>
+        <ProjectReference Include="../Application/BOOM_PIPELINE.UseCase/BOOM_PIPELINE.UseCase.csproj"/>
+        <ProjectReference Include="../Infrastructure/DatabaseContext/DatabaseContext.csproj"/>
+        <PackageReference Include="MediatR" Version="12.5.0"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15"/>
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4"/>
+        <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1"/>
+    </ItemGroup>
 </Project>

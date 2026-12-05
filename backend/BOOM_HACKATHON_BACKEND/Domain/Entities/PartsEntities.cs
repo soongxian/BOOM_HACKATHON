@@ -1,4 +1,4 @@
-namespace BOOM_HACKATHON_BACKEND.Domain.Entities;
+namespace Domain.Entities;
 
 public sealed class PART
 {

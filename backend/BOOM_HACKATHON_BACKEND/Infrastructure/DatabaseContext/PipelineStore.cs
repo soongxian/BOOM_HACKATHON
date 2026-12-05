@@ -1,11 +1,11 @@
-using System.Text.Json;
 using System.Data;
 using System.Data.Common;
-using BOOM_HACKATHON_BACKEND.Application.Pipeline;
-using BOOM_HACKATHON_BACKEND.Domain.Entities;
+using System.Text.Json;
+using BOOM_PIPELINE.UseCase;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace BOOM_HACKATHON_BACKEND.Infrastructure;
+namespace DatabaseContext;
 
 public sealed class PipelineStore(MainDatabaseContext dbContext) : IPipelineStore
 {
@@ -41,7 +41,11 @@ public sealed class PipelineStore(MainDatabaseContext dbContext) : IPipelineStor
     {
         state.Version = 1;
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var entity = new PIPELINE_SUBMISSION { ID = state.SubmissionId, STATUS = state.Status, STATE_JSON = JsonSerializer.Serialize(state, JsonOptions), CREATED_AT = state.CreatedAt, VERSION = state.Version };
+        var entity = new PIPELINE_SUBMISSION
+        {
+            ID = state.SubmissionId, STATUS = state.Status, STATE_JSON = JsonSerializer.Serialize(state, JsonOptions),
+            CREATED_AT = state.CreatedAt, VERSION = state.Version
+        };
         dbContext.PIPELINE_SUBMISSIONS.Add(entity);
         dbContext.PIPELINE_EVENTS.Add(NewEvent(state, "QUEUED", "Submission queued for validation."));
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -50,22 +54,28 @@ public sealed class PipelineStore(MainDatabaseContext dbContext) : IPipelineStor
 
     public async Task<SubmissionState?> GetAsync(Guid submissionId, CancellationToken cancellationToken)
     {
-        var entity = await dbContext.PIPELINE_SUBMISSIONS.AsNoTracking().SingleOrDefaultAsync(x => x.ID == submissionId, cancellationToken);
+        var entity = await dbContext.PIPELINE_SUBMISSIONS.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.ID == submissionId, cancellationToken);
         return entity is null ? null : Deserialize(entity);
     }
 
     public async Task<SubmissionState?> GetNextAsync(CancellationToken cancellationToken)
     {
         var entity = await dbContext.PIPELINE_SUBMISSIONS.AsNoTracking()
-            .Where(x => x.STATUS == PipelineStatuses.Queued || x.STATUS == PipelineStatuses.HardPassed || x.STATUS == PipelineStatuses.AiPassed || x.STATUS == PipelineStatuses.Costed || x.STATUS == PipelineStatuses.Investigated)
+            .Where(x => x.STATUS == PipelineStatuses.Queued || x.STATUS == PipelineStatuses.HardPassed ||
+                        x.STATUS == PipelineStatuses.AiPassed || x.STATUS == PipelineStatuses.Costed ||
+                        x.STATUS == PipelineStatuses.Investigated)
             .OrderBy(x => x.CREATED_AT).FirstOrDefaultAsync(cancellationToken);
         return entity is null ? null : Deserialize(entity);
     }
 
-    public async Task<bool> SaveAsync(SubmissionState state, string eventType, string message, CancellationToken cancellationToken)
+    public async Task<bool> SaveAsync(SubmissionState state, string eventType, string message,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var entity = await dbContext.PIPELINE_SUBMISSIONS.SingleOrDefaultAsync(x => x.ID == state.SubmissionId, cancellationToken);
+        var entity =
+            await dbContext.PIPELINE_SUBMISSIONS.SingleOrDefaultAsync(x => x.ID == state.SubmissionId,
+                cancellationToken);
         if (entity is null) return false;
         entity.STATUS = state.Status;
         entity.STATE_JSON = JsonSerializer.Serialize(state, JsonOptions);
@@ -87,27 +97,34 @@ public sealed class PipelineStore(MainDatabaseContext dbContext) : IPipelineStor
         }
     }
 
-    public async Task<IReadOnlyList<PipelineEvent>> GetEventsAfterAsync(Guid submissionId, long afterId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PipelineEvent>> GetEventsAfterAsync(Guid submissionId, long afterId,
+        CancellationToken cancellationToken)
     {
-        var rows = await dbContext.PIPELINE_EVENTS.AsNoTracking().Where(x => x.SUBMISSION_ID == submissionId && x.ID > afterId).OrderBy(x => x.ID).Take(500).ToListAsync(cancellationToken);
+        var rows = await dbContext.PIPELINE_EVENTS.AsNoTracking()
+            .Where(x => x.SUBMISSION_ID == submissionId && x.ID > afterId).OrderBy(x => x.ID).Take(500)
+            .ToListAsync(cancellationToken);
         return rows.Select(row =>
         {
             var payload = JsonSerializer.Deserialize<EventPayload>(row.EVENT_JSON, JsonOptions) ?? new EventPayload();
-            return new PipelineEvent(row.ID, row.SUBMISSION_ID, payload.At, payload.Type, payload.Status, payload.Message);
+            return new PipelineEvent(row.ID, row.SUBMISSION_ID, payload.At, payload.Type, payload.Status,
+                payload.Message);
         }).ToArray();
     }
 
     public async Task<IReadOnlyList<AuditRecord>> GetAuditLogsAsync(CancellationToken cancellationToken)
     {
         return await dbContext.AUDIT_LOGS.AsNoTracking().OrderByDescending(x => x.DECIDED_AT)
-            .Select(x => new AuditRecord(x.ID, x.SUBMISSION_ID, x.REVIEWER_NAME, x.DECISION, x.COMMENT, x.SNAPSHOT_DELTA, x.DECIDED_AT))
+            .Select(x => new AuditRecord(x.ID, x.SUBMISSION_ID, x.REVIEWER_NAME, x.DECISION, x.COMMENT,
+                x.SNAPSHOT_DELTA, x.DECIDED_AT))
             .ToArrayAsync(cancellationToken);
     }
 
-    public async Task<(string Kind, SubmissionState? State)> DecideAsync(Guid submissionId, string actor, string action, string? comment, CancellationToken cancellationToken)
+    public async Task<(string Kind, SubmissionState? State)> DecideAsync(Guid submissionId, string actor, string action,
+        string? comment, CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var entity = await dbContext.PIPELINE_SUBMISSIONS.SingleOrDefaultAsync(x => x.ID == submissionId, cancellationToken);
+        var entity =
+            await dbContext.PIPELINE_SUBMISSIONS.SingleOrDefaultAsync(x => x.ID == submissionId, cancellationToken);
         if (entity is null) return ("not_found", null);
         var state = Deserialize(entity);
         if (state.Status != PipelineStatuses.AwaitingFinance) return ("conflict", state);
@@ -140,7 +157,8 @@ public sealed class PipelineStore(MainDatabaseContext dbContext) : IPipelineStor
 
     private static SubmissionState Deserialize(PIPELINE_SUBMISSION entity)
     {
-        var state = JsonSerializer.Deserialize<SubmissionState>(entity.STATE_JSON, JsonOptions) ?? throw new InvalidDataException("Stored pipeline state is invalid.");
+        var state = JsonSerializer.Deserialize<SubmissionState>(entity.STATE_JSON, JsonOptions) ??
+                    throw new InvalidDataException("Stored pipeline state is invalid.");
         state.Version = entity.VERSION;
         return state;
     }
@@ -148,7 +166,10 @@ public sealed class PipelineStore(MainDatabaseContext dbContext) : IPipelineStor
     private static PIPELINE_EVENT NewEvent(SubmissionState state, string type, string message) => new()
     {
         SUBMISSION_ID = state.SubmissionId,
-        EVENT_JSON = JsonSerializer.Serialize(new EventPayload { At = DateTime.UtcNow, Type = type, Status = state.Status, Message = message }, JsonOptions)
+        EVENT_JSON =
+            JsonSerializer.Serialize(
+                new EventPayload { At = DateTime.UtcNow, Type = type, Status = state.Status, Message = message },
+                JsonOptions)
     };
 
     private sealed class AdvisoryLockLease(DbConnection connection, bool closeConnection) : IAsyncDisposable

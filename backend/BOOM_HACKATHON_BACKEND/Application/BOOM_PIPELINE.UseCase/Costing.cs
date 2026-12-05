@@ -1,16 +1,21 @@
-namespace BOOM_HACKATHON_BACKEND.Application.Pipeline;
+namespace BOOM_PIPELINE.UseCase;
 
 public static class Costing
 {
     private sealed record MaterialLine(decimal Quantity, decimal UnitCost);
+
     private sealed record RoutingLine(decimal Labor, decimal Machine);
+
     private sealed class Breakdown
     {
         public Dictionary<string, MaterialLine> Materials { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, RoutingLine> Routing { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, decimal> Warehouse { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, decimal> Logistics { get; } = new(StringComparer.Ordinal);
-        public decimal Total => Materials.Values.Sum(line => line.Quantity * line.UnitCost) + Routing.Values.Sum(line => line.Labor + line.Machine) + Warehouse.Values.Sum() + Logistics.Values.Sum();
+
+        public decimal Total => Materials.Values.Sum(line => line.Quantity * line.UnitCost) +
+                                Routing.Values.Sum(line => line.Labor + line.Machine) + Warehouse.Values.Sum() +
+                                Logistics.Values.Sum();
     }
 
     public static CostResult Compare(BomNode baseline, BomNode proposed)
@@ -31,14 +36,20 @@ public static class Costing
                 usage += (newLine.Quantity - oldLine.Quantity) * oldLine.UnitCost;
             }
         }
+
         foreach (var key in oldLines.Routing.Keys.Union(newLines.Routing.Keys, StringComparer.Ordinal))
         {
             var oldLine = oldLines.Routing.GetValueOrDefault(key);
             var newLine = newLines.Routing.GetValueOrDefault(key);
             if (oldLine is null) structural += newLine!.Labor + newLine.Machine;
             else if (newLine is null) structural -= oldLine.Labor + oldLine.Machine;
-            else { labor += newLine.Labor - oldLine.Labor; machine += newLine.Machine - oldLine.Machine; }
+            else
+            {
+                labor += newLine.Labor - oldLine.Labor;
+                machine += newLine.Machine - oldLine.Machine;
+            }
         }
+
         warehouse = ComparePillar(oldLines.Warehouse, newLines.Warehouse);
         logistics = ComparePillar(oldLines.Logistics, newLines.Logistics);
         var delta = newLines.Total - oldLines.Total;
@@ -48,7 +59,8 @@ public static class Costing
             OldStandardCost = Round(oldLines.Total), NewStandardCost = Round(newLines.Total), CostDelta = Round(delta),
             CostDeltaPct = oldLines.Total == 0 ? null : Round(delta / oldLines.Total * 100),
             PriceVariance = Round(price), UsageScrapVariance = Round(usage), LaborVariance = Round(labor),
-            MachineVariance = Round(machine), WarehouseVariance = Round(warehouse), LogisticsVariance = Round(logistics),
+            MachineVariance = Round(machine), WarehouseVariance = Round(warehouse),
+            LogisticsVariance = Round(logistics),
             StructuralVariance = Round(structural), ReconciliationResidual = Round(residual)
         };
     }
@@ -75,24 +87,33 @@ public static class Costing
                     var lot = Math.Max(1, node.StandardLotSize ?? 1);
                     var laborHeadcount = route.LaborHeadcount ?? 1m;
                     var overhead = route.LaborOverheadPct ?? 0m;
-                    var labor = qty * (((route.SetupTimeMin ?? 0m) / lot + (route.RunTimeMin ?? 0m)) / 60m) * (route.LaborRatePerHr ?? 0m) * laborHeadcount * (1m + overhead);
+                    var labor = qty * (((route.SetupTimeMin ?? 0m) / lot + (route.RunTimeMin ?? 0m)) / 60m) *
+                                (route.LaborRatePerHr ?? 0m) * laborHeadcount * (1m + overhead);
                     var machine = qty * (route.MachineTimeMin ?? 0m) / 60m * (route.MachineRatePerHr ?? 0m);
                     result.Routing[$"{item.Path}|R:{route.OpSeq ?? 0}"] = new RoutingLine(labor, machine);
                 }
             }
+
             if (node.Warehouse is { } wh)
-                result.Warehouse[item.Path] = qty * ((wh.HandlingCostPerUnit ?? 0m) + (wh.PackagingCostPerUnit ?? 0m) + (wh.StorageDays ?? 0m) / 30m * (wh.StorageRatePerUnitMonth ?? 0m));
+                result.Warehouse[item.Path] = qty * ((wh.HandlingCostPerUnit ?? 0m) + (wh.PackagingCostPerUnit ?? 0m) +
+                                                     (wh.StorageDays ?? 0m) / 30m * (wh.StorageRatePerUnitMonth ?? 0m));
             if (node.Logistics is { } lg)
             {
                 var shipmentLot = Math.Max(1m, lg.ShipmentLotSize ?? node.StandardLotSize ?? 1m);
-                result.Logistics[item.Path] = qty * ((lg.FreightCostPerShipment ?? 0m) / shipmentLot + (node.Type == "BUY" ? (node.UnitPrice ?? 0m) * (lg.CustomsDutyPct ?? 0m) : 0m) + (lg.InsuranceCostPerUnit ?? 0m));
+                result.Logistics[item.Path] = qty * ((lg.FreightCostPerShipment ?? 0m) / shipmentLot +
+                                                     (node.Type == "BUY"
+                                                         ? (node.UnitPrice ?? 0m) * (lg.CustomsDutyPct ?? 0m)
+                                                         : 0m) + (lg.InsuranceCostPerUnit ?? 0m));
             }
+
             foreach (var child in node.Children ?? [])
             {
                 var childPath = $"{item.Path}/{PartSegment(child.PartId)}";
-                stack.Push((child, qty * (child.QtyPer ?? 0m) * (1m + (child.ScrapRate ?? 0m)), childPath, item.Depth + 1));
+                stack.Push((child, qty * (child.QtyPer ?? 0m) * (1m + (child.ScrapRate ?? 0m)), childPath,
+                    item.Depth + 1));
             }
         }
+
         return result;
     }
 

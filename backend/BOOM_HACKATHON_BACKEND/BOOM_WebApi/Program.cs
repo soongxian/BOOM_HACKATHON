@@ -1,8 +1,8 @@
 using Ardalis.Specification;
-using BOOM_HACKATHON_BACKEND.Application.Parts;
-using BOOM_HACKATHON_BACKEND.Application.Pipeline;
-using BOOM_HACKATHON_BACKEND.Infrastructure;
+using BOOM_PART.UseCase;
+using BOOM_PIPELINE.UseCase;
 using BOOM_WebApi;
+using DatabaseContext;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,14 +29,19 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
     var database = scope.ServiceProvider.GetRequiredService<MainDatabaseContext>();
     await database.Database.MigrateAsync();
 }
+
 var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("UnhandledException");
 app.Use(async (context, next) =>
 {
-    try { await next(context); }
+    try
+    {
+        await next(context);
+    }
     catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { }
     catch (Exception exception)
     {
-        logger.LogError(exception, "Unhandled request failure for {Method} {Path}", context.Request.Method, context.Request.Path);
+        logger.LogError(exception, "Unhandled request failure for {Method} {Path}", context.Request.Method,
+            context.Request.Path);
         if (context.Response.HasStarted) throw;
         context.Response.Clear();
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
@@ -49,9 +54,13 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
 app.UseWebSockets();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
 
-public partial class Program;
+namespace BOOM_WebApi
+{
+    public partial class Program;
+}

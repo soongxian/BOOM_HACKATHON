@@ -1,7 +1,7 @@
 <Solution>
-  <Project Path="Domain/Domain.csproj" />
-  <Project Path="Application/BOOM_PART.UseCase/BOOM_PART.UseCase.csproj" />
-  <Project Path="Application/BOOM_PIPELINE.UseCase/BOOM_PIPELINE.UseCase.csproj" />
-  <Project Path="Infrastructure/DatabaseContext/DatabaseContext.csproj" />
-  <Project Path="BOOM_WebApi/BOOM_WebApi.csproj" />
+    <Project Path="Domain/Domain.csproj"/>
+    <Project Path="Application/BOOM_PART.UseCase/BOOM_PART.UseCase.csproj"/>
+    <Project Path="Application/BOOM_PIPELINE.UseCase/BOOM_PIPELINE.UseCase.csproj"/>
+    <Project Path="Infrastructure/DatabaseContext/DatabaseContext.csproj"/>
+    <Project Path="BOOM_WebApi/BOOM_WebApi.csproj"/>
 </Solution>

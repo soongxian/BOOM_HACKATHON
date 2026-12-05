@@ -148,10 +148,10 @@ export function buildEvidenceReportPdf(entry: AuditEntry, submission: Submission
     paragraph(report.recommended_action ?? 'No recommendation recorded.')
     heading('Root causes', false)
     const causes = list(report.root_causes)
-    if (causes.length) table(['Entity', 'Root cause', 'Impact'], causes.map((value) => {
+    if (causes.length) table(['Root cause', 'Impact'], causes.map((value) => {
       const item = record(value)
-      return [text(item.entity_id), text(value), evidenceMoney(amount(item.impact), true)]
-    }), [0.22, 0.58, 0.20])
+      return [text(item.description), evidenceMoney(amount(item.impact), true)]
+    }), [0.76, 0.24])
     else paragraph('None reported.', 10, muted)
     const questions = list(report.follow_up_questions).map(label).filter(Boolean)
     const suggestions = list(report.value_suggestions)

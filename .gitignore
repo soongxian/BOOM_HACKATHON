@@ -76,6 +76,10 @@ desktop.ini
 # Coverage
 coverage/
 AI-INSTRUCTIONS.md
+<<<<<<< HEAD
+guardrails/
+instruction/
+=======
 guardrails/architecture-overview.md
 guardrails/README.md
 guardrails/backend/authentication-authorization.md
@@ -104,3 +108,4 @@ instruction/architecture/data/database-schema.md
 instruction/architecture/runtime/costing-and-enrichment.md
 instruction/architecture/runtime/hard-guard-rules.md
 instruction/architecture/runtime/pipeline-and-integrations.md
+>>>>>>> 53f7d886d3a2f59e1ba78bd8ae2dea80da56ceb3

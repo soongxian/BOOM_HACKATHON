@@ -2,11 +2,27 @@
 @import 'tw-animate-css';
 
 @theme {
-  --font-sans: 'Geist Variable', sans-serif;
+  --font-sans: 'DM Sans Variable', sans-serif;
+  --font-heading: 'Plus Jakarta Sans Variable', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', monospace;
+  --font-product: 'Geist Variable', sans-serif;
+  --color-frame: #F3F5F8;
+  --color-ink: #0F172A;
+  --color-accent: #1D4ED8;
+  --color-product: #26374C;
+  --color-muted: #7A889B;
+  --color-line: #DFE5EF;
+  --text-xs: 14px;
+  --text-xs--line-height: 1.45;
+  --text-sm: 15px;
+  --text-sm--line-height: 1.5;
 }
 
 body {
   margin: 0;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--color-frame);
+  color: var(--color-ink);
 }
+
+h1, h2, h3 { font-family: var(--font-heading); }
+.money { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }

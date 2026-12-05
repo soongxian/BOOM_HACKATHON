@@ -1,0 +1,6 @@
+@BOOM_WebApi_HostAddress = http://localhost:5130
+
+GET {{BOOM_WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

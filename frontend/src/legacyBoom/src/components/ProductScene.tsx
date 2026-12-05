@@ -3,7 +3,7 @@ import type { OriginalBom, PartRow } from "../../configureSupport";
 type ModelProps = { paint: (key: string) => string; spec: (key: string) => string };
 import { productParts } from "../utils/productInteraction";
 
-import { finishColor } from "../../materialFinish";
+import { finishColor, materialLabel } from "../../materialFinish";
 
 const repeat = (n: number, draw: (index: number) => ReactNode) => Array.from({length:n}, (_, i) => draw(i));
 function Bicycle({paint, spec}: ModelProps) {
@@ -143,6 +143,6 @@ export function ProductScene({product, parts = [], selected = -1, onSelect, comp
       </button>;
     })}
   </div>
-    {!compact && active && <p className="part-finish-caption"><i aria-hidden="true" style={{background:finishColor(active.material_spec ?? "")}}/><span><strong>{active.part_name}</strong> · {active.material_spec}</span></p>}
+    {!compact && active && <p className="part-finish-caption"><i aria-hidden="true" style={{background:finishColor(active.material_spec ?? "")}}/><span><strong>{active.part_name}</strong> · {materialLabel(active.part_id, active.material_spec ?? "")}</span></p>}
   </>;
 }

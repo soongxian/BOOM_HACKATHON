@@ -7,10 +7,12 @@ From the repository root:
 ```powershell
 cd frontend
 npm install
+Copy-Item .env.example .env
+# Set VITE_API_TARGET in .env to your backend origin.
 npm run dev
 ```
 
-Open http://127.0.0.1:3000/. Vite proxies API calls to http://127.0.0.1:5242 by default. To override the proxy target, set VITE_API_TARGET before starting Vite. For a separately hosted API, set VITE_API_BASE_URL to its origin and configure that API to allow the frontend origin. Offline demo records live in memory.
+Open http://127.0.0.1:3000/. Vite proxies `/api`, `/Parts`, and `/ws` to `VITE_API_TARGET` from `.env`. The local `.env` points to the backend at `http://127.0.0.1:5130`. Restart Vite after changing it. Keep `VITE_API_BASE_URL` unset when using the proxy; setting it makes browser requests go directly to the API and requires CORS. Offline demo records live in memory.
 
 ```powershell
 npm run build

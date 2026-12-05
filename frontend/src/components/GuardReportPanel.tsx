@@ -1,6 +1,20 @@
 import { Badge, Button, Card } from '@/components/ui'
 import { label, list, record, resolvePatch, type DraftPatch } from '@/utils/analysisPatches'
+import { flattenBom } from '@/utils/productInteraction'
 import type { Submission } from '@/api/client'
+
+const fieldNames: Record<string, string> = {
+  qty_per: 'Quantity per parent', unit_price: 'Supplier price', material_spec: 'Material',
+  scrap_rate: 'Scrap rate', standard_lot_size: 'Lot size',
+}
+
+function findingTitle(item: Record<string, unknown>, submission: Submission) {
+  const id = label(item.entity_id ?? item.part_id ?? item.entity)
+  const part = flattenBom(submission.request.proposed).find((node) => node.part_id === id)
+  const rawField = label(item.field).split('.').at(-1) ?? ''
+  const field = fieldNames[rawField] ?? rawField.replaceAll('_', ' ')
+  return [part?.part_name ?? id, field].filter(Boolean).join(' · ')
+}
 
 export default function GuardReportPanel({ submission, offline, disabled, onApply }: {
   submission: Submission
@@ -40,11 +54,15 @@ export default function GuardReportPanel({ submission, offline, disabled, onAppl
             return (
               <article key={index} className="space-y-1 rounded-lg border border-line p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  {label(item.severity) && <Badge>{label(item.severity)}</Badge>}
-                  <span className="font-mono text-xs">{[item.rule_id ?? item.rule_code, item.entity_id ?? item.part_id ?? item.entity, item.field].map(label).filter(Boolean).join(' · ')}</span>
+                  {label(item.severity) && <Badge className={label(item.severity).toUpperCase() === 'BLOCK' ? 'border-red-200 bg-red-50 text-red-700' : 'border-amber-200 bg-amber-50 text-amber-800'}>{label(item.severity)}</Badge>}
+                  <span className="font-medium">{findingTitle(item, submission)}</span>
                 </div>
                 <p>{label(entry)}</p>
-                {(current || suggested) && <p className="text-product">Current: {current || '—'} · Suggested: {suggested || '—'}</p>}
+                {(current || suggested) && <p className="flex items-center gap-2 font-medium" aria-label={`Current ${current || 'not set'}, suggested ${suggested || 'not set'}`}>
+                  <span className="rounded-md bg-red-50 px-2 py-0.5 text-red-700">{current || '—'}</span>
+                  <span aria-hidden="true" className="text-muted">→</span>
+                  <span className="rounded-md bg-green-50 px-2 py-0.5 text-green-700">{suggested || '—'}</span>
+                </p>}
                 {label(item.suggested_fix ?? item.fix) && <p className="text-product">Suggested fix: {label(item.suggested_fix ?? item.fix)}</p>}
                 {patch && <Button disabled={disabled} onClick={() => onApply([patch])}>Apply fix</Button>}
               </article>

@@ -6,6 +6,13 @@ import { applyPatches, label, list, record, resolvePatch, type DraftPatch } from
 import { estimateCost } from '@/mock/costing/engine'
 import type { Submission } from '@/api/client'
 
+function highlighted(text: string) {
+  const decreasing = /decreas|lower|offset|sav|reduc/i.test(text) && !/increas|rises|adding/i.test(text)
+  return text.split(/([+-]?\$?\d[\d,.]*%?)/g).map((part, index) =>
+    /^[+-]?\$?\d/.test(part) ? <strong key={index} className={`rounded px-0.5 font-semibold ${decreasing ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>{part}</strong> : part,
+  )
+}
+
 export default function AiVariancePanel({ submission, offline, busy, onApply }: {
   submission: Submission
   offline: boolean
@@ -33,18 +40,18 @@ export default function AiVariancePanel({ submission, offline, busy, onApply }: 
         <div className="flex flex-wrap gap-2">
           {cached && <Badge>Cached</Badge>}
           {label(report.mode) && <Badge>{label(report.mode)}</Badge>}
-          {label(report.risk_level) && <Badge>Risk: {label(report.risk_level)}</Badge>}
+          {label(report.risk_level) && <Badge className="border-amber-200 bg-amber-50 text-amber-900">Risk: {label(report.risk_level)}</Badge>}
         </div>
       </div>
       {label(report.model_used) && <p className="text-xs text-product">Model: {label(report.model_used)}</p>}
-      <p className="text-sm">{label(report.executive_summary ?? submission.ai_variance_report)}</p>
+      <p className="text-sm">{highlighted(label(report.executive_summary ?? submission.ai_variance_report))}</p>
       {sections.map(([name, values]) => {
         const rows = list(values).map(label).filter(Boolean)
         return rows.length ? <div key={name}><h3 className="text-sm font-semibold">{name}</h3>
-          <ul className="ml-5 list-disc text-sm text-product">{rows.map((text, i) => <li key={i}>{text}</li>)}</ul>
+          <ul className="ml-5 list-disc text-sm text-product">{rows.map((text, i) => <li key={i}>{highlighted(text)}</li>)}</ul>
         </div> : null
       })}
-      {label(report.recommended_action) && <p className="text-sm text-product"><strong>Recommended action:</strong> {label(report.recommended_action)}</p>}
+      {label(report.recommended_action) && <p className="text-sm text-product"><strong>Recommended action:</strong> <span className="rounded bg-blue-50 px-1.5 py-0.5 font-semibold text-blue-800">{label(report.recommended_action).replaceAll('_', ' ')}</span></p>}
       {suggestions.length > 0 && (
         <section className="space-y-2 border-t border-line pt-3">
           <h3 className="text-sm font-semibold">Value suggestions</h3>

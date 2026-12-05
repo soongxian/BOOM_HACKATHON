@@ -45,10 +45,9 @@ h1, h2, h3 { font-family: var(--font-heading); }
 
 @keyframes pipeline-edge { to { stroke-dashoffset: -20; } }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
+.cost-bridge-step:focus { outline: none !important; }
+
+.pipeline-stage-running { animation: pipeline-stage-glow 1.6s ease-in-out infinite; }
+@keyframes pipeline-stage-glow {
+  50% { box-shadow: 0 0 0 4px rgb(29 78 216 / 0.12); }
 }

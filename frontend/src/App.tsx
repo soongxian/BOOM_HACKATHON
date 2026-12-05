@@ -151,8 +151,6 @@ export default function App() {
                   <PipelineAnalysis submission={workspace.submission} connection={workspace.connection} lastProgress={workspace.lastProgress}
                     running={workspace.running} deciding={workspace.deciding} mutating={workspace.mutating} mutations={workspace.mutations}
                     onDecision={(decision) => void workspace.decide(decision)}
-                    onBack={() => { setWorkbenchTab('configure'); window.scrollTo({ top: 0 }) }}
-                    onRandomise={() => { window.scrollTo({ top: 0 }); void workspace.injectChanges(threshold) }}
                     onApply={(patches) => { window.scrollTo({ top: 0 }); void workspace.applyAnalysisPatches(patches, threshold) }} />
                 )}
               </>

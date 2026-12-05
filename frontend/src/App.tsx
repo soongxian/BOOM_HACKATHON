@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ClipboardCheck, Layers3, Menu, RotateCcw, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ClipboardCheck, Layers3, Menu, RotateCcw, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { Badge, Button, Input, Label } from '@/components/ui'
 import SubmissionInputFlow, { type CostingRequest } from '@/components/SubmissionInputFlow'
@@ -14,7 +14,7 @@ const views = [
 
 type View = (typeof views)[number]['name']
 
-function Brand() {
+function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
       <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none">
@@ -24,10 +24,10 @@ function Brand() {
         <rect x="17" y="7" width="6" height="6" rx="1" fill="#1D4ED8" />
         <rect x="17" y="16" width="6" height="6" rx="1" fill="#1D4ED8" />
       </svg>
-      <div>
+      {!compact && <div>
         <div className="font-heading text-lg leading-tight font-bold tracking-tight">BOOM</div>
         <div className="text-xs text-muted">ECO Costing &amp; AI Gate</div>
-      </div>
+      </div>}
     </div>
   )
 }
@@ -35,6 +35,7 @@ function Brand() {
 export default function App() {
   const [view, setView] = useState<View>('Workbench')
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [threshold, setThreshold] = useState('5')
   const workspace = useWorkspace()
   const [workbenchTab, setWorkbenchTab] = useState<'configure' | 'results'>('configure')
@@ -59,20 +60,30 @@ export default function App() {
 
   function sidebar(prefix: string) {
     const thresholdId = `${prefix}-threshold`
+    const collapsed = prefix === 'desktop' && sidebarCollapsed
     return (
-      <div className="flex min-h-full flex-col gap-6 p-4">
-        <Brand />
+      <div className={`flex min-h-full flex-col gap-6 ${collapsed ? 'items-center p-2' : 'p-4'}`}>
+        <div className={`flex w-full items-center ${collapsed ? 'flex-col gap-2' : 'justify-between'}`}>
+          <Brand compact={collapsed} />
+          {prefix === 'desktop' && <Button variant="ghost" className="shrink-0 px-2" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => setSidebarCollapsed(!collapsed)}>
+            {collapsed ? <ChevronRight size={18} aria-hidden="true" /> : <ChevronLeft size={18} aria-hidden="true" />}
+          </Button>}
+        </div>
         <nav aria-label="Main navigation" className="grid gap-1">
           {views.map(({ name, icon: Icon }) => (
             <Button key={name} variant="ghost" aria-current={view === name ? 'page' : undefined}
-              className={`justify-start ${view === name ? 'bg-blue-50 text-accent hover:bg-blue-50' : ''}`}
+              title={collapsed ? name : undefined} aria-label={collapsed ? name : undefined}
+              className={`justify-start ${collapsed ? 'px-2.5' : ''} ${view === name ? 'bg-blue-50 text-accent hover:bg-blue-50' : ''}`}
               onClick={() => navigate(name)}>
               <Icon size={16} aria-hidden="true" />
-              {name}
+              {!collapsed && name}
             </Button>
           ))}
         </nav>
-        <div className="mt-auto grid gap-3 border-t border-line pt-4">
+        {workspace.backend === 'Offline demo' && !collapsed && (
+          <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800">Offline demo</Badge>
+        )}
+        {!collapsed && <div className="mt-auto grid w-full gap-3 border-t border-line pt-4">
           <div className="grid gap-1.5">
             <Label htmlFor={thresholdId}>Materiality threshold</Label>
             <div className="relative">
@@ -80,23 +91,26 @@ export default function App() {
                 className="pr-9 tabular-nums" onChange={(event) => setThreshold(event.target.value)} />
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted">%</span>
             </div>
+            <input type="range" min={0} max={100} step={1} value={Math.min(100, Math.max(0, Number(threshold) || 0))}
+              aria-label="Materiality threshold slider" className="w-full accent-accent"
+              onChange={(event) => setThreshold(event.target.value)} />
           </div>
           <Button className="justify-start" variant="ghost" onClick={resetSession}>
             <RotateCcw size={16} aria-hidden="true" /> Reset session
           </Button>
-        </div>
+        </div>}
       </div>
     )
   }
 
   return (
     <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
-      <div className="lg:grid lg:grid-cols-[252px_minmax(0,1fr)] lg:gap-2 lg:p-2">
+      <div className={`lg:grid lg:gap-2 lg:p-2 ${sidebarCollapsed ? 'lg:grid-cols-[64px_minmax(0,1fr)]' : 'lg:grid-cols-[252px_minmax(0,1fr)]'}`}>
         <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-line bg-white lg:block">
           {sidebar('desktop')}
         </aside>
         <div className="min-h-dvh min-w-0 rounded-xl border border-line bg-white lg:min-h-[calc(100dvh-1rem)]">
-          <header className="sticky top-0 z-10 flex h-14 items-center gap-3 rounded-t-xl border-b border-line bg-white px-4 lg:px-6">
+          <header className="sticky top-0 z-50 flex h-14 items-center gap-3 rounded-t-xl border-b border-line bg-white px-4 lg:px-6">
             <Dialog.Trigger asChild>
               <Button className="shrink-0 px-2.5 lg:hidden" aria-label="Open navigation">
                 <Menu size={18} aria-hidden="true" />
@@ -109,12 +123,6 @@ export default function App() {
             </nav>
           </header>
           <main className="mx-auto max-w-[1440px] space-y-4 p-4 lg:p-6">
-            {workspace.backend === 'Offline demo' && (
-              <div className="flex flex-wrap items-center gap-2 text-sm text-product" role="status">
-                <Badge className="border-amber-200 bg-amber-50 text-amber-800">Offline demo</Badge>
-                Using local scenarios, costing, and cached review results.
-              </div>
-            )}
             {workspace.error && (
               <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                 <span>{workspace.error}</span>

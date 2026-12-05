@@ -52,7 +52,7 @@ export function SubmitBar({ approved, proposed, onRun, submitting }: {
   const delta = approved === null || proposed === null ? null : proposed - approved
   const signed = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', signDisplay: 'exceptZero' })
   return (
-    <Card className="flex flex-wrap items-center justify-between gap-4">
+    <Card className="flex flex-wrap items-center justify-between gap-3 p-3 shadow-none sm:p-4">
       <div>
         <p className="text-xs font-semibold text-product">Instant estimate · per product</p>
         <p aria-live="polite" className="mt-1 flex flex-wrap items-center gap-2">
@@ -62,7 +62,6 @@ export function SubmitBar({ approved, proposed, onRun, submitting }: {
           {delta !== null && <span className={`money ${delta > 0 ? 'text-red-700' : delta < 0 ? 'text-green-700' : 'text-product'}`}>{signed.format(delta)}</span>}
         </p>
         {proposed === null && <p className="mt-1 text-xs text-red-700">The draft contains invalid costing inputs.</p>}
-        <p className="mt-2 text-sm text-product">Includes the current manufacturing plan. Final validation and AI findings follow submission.</p>
       </div>
       <Button variant="primary" className="w-full sm:w-auto" onClick={onRun} disabled={submitting}>
         <Sparkles size={16} aria-hidden="true" />{submitting ? 'Submitting…' : 'Run Costing'}<ArrowRight size={16} aria-hidden="true" />

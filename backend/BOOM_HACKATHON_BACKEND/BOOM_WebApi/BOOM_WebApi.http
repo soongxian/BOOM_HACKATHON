@@ -1,6 +1,31 @@
 @BOOM_WebApi_HostAddress = http://localhost:5130
 
-GET {{BOOM_WebApi_HostAddress}}/weatherforecast/
+GET {{BOOM_WebApi_HostAddress}}/api/health
 Accept: application/json
 
 ###
+GET {{BOOM_WebApi_HostAddress}}/api/scenarios
+Accept: application/json
+
+###
+GET {{BOOM_WebApi_HostAddress}}/Parts
+Accept: application/json
+
+###
+POST {{BOOM_WebApi_HostAddress}}/api/submissions
+Content-Type: application/json
+
+{
+  "submitted_by": "Finance Reviewer",
+  "materiality_threshold_pct": 5,
+  "baseline": {
+    "part_id": "ROOT-001", "revision": "A", "type": "MAKE", "uom": "PCS", "qty_per": 1, "scrap_rate": 0,
+    "children": [{ "part_id": "BUY-001", "revision": "A", "type": "BUY", "uom": "PCS", "qty_per": 1, "scrap_rate": 0, "unit_price": 10, "children": [], "routing_steps": [] }],
+    "routing_steps": [{ "op_seq": 10, "op_name": "Assembly", "setup_time_min": 5, "run_time_min": 2, "machine_time_min": 1, "labor_rate_per_hr": 24, "machine_rate_per_hr": 10 }]
+  },
+  "proposed": {
+    "part_id": "ROOT-001", "revision": "B", "type": "MAKE", "uom": "PCS", "qty_per": 1, "scrap_rate": 0,
+    "children": [{ "part_id": "BUY-001", "revision": "A", "type": "BUY", "uom": "PCS", "qty_per": 1, "scrap_rate": 0, "unit_price": 11, "children": [], "routing_steps": [] }],
+    "routing_steps": [{ "op_seq": 10, "op_name": "Assembly", "setup_time_min": 5, "run_time_min": 2, "machine_time_min": 1, "labor_rate_per_hr": 24, "machine_rate_per_hr": 10 }]
+  }
+}

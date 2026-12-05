@@ -235,3 +235,19 @@ test('existing audit titles and added components display revisions without dupli
   assert.ok(changes.some((change) => change.kind === 'Added' && change.after.startsWith('Rev A ·')))
   assert.ok(changes.every((change) => !change.after.includes('Rev Rev')))
 })
+
+
+test('PDF root causes use descriptions and impacts without exposing internal entity identifiers', () => {
+  const { baseline, proposed } = scenarios[2]
+  const request = { title: 'Root cause report', submitted_by: 'Tester', department: 'Engineering', change_notes: '', materiality_threshold_pct: 5, use_cached_ai: true, baseline, proposed }
+  const submission = { ...demoSnapshots(request).at(-1), ai_variance_report: {
+    risk_level: 'MEDIUM', root_causes: [
+      { entity_id: 'ROOT:labor', description: 'Labor variance', impact: 18.48, impact_pct: 8 },
+      { entity_id: 'ROOT:material_price', description: 'Material price variance', impact: -5, impact_pct: -2 },
+    ],
+  } }
+  const contents = Buffer.from(buildEvidenceReportPdf({ submission_id: submission.submission_id, decision: 'APPROVE' }, submission)).toString('latin1')
+  for (const value of ['Labor variance', 'Material price variance', '+$18.48', '-$5.00']) assert.ok(contents.includes(value), value)
+  assert.ok(!contents.includes('ROOT:labor'))
+  assert.ok(!contents.includes('ROOT:material_price'))
+})

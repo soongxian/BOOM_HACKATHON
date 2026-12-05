@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Badge, Button, Card } from '@/components/ui'
+import { Badge, } from '@/components/ui'
 import Disclosure from '@/components/Disclosure'
-import { deltaColor, signedMoney } from '@/components/CostBridgeWorkbench'
-import { label, record } from '@/utils/analysisPatches'
-import { api, errorMessage, type AuditEntry, type Submission } from '@/api/client'
+import { signedMoney } from '@/components/CostBridgeWorkbench'
+import {  record } from '@/utils/analysisPatches'
+import { api, errorMessage, type Submission } from '@/api/client'
 
 function SubmissionEvidence({ id, embedded }: { id: string; embedded?: Submission }) {
   const [loaded, setLoaded] = useState<Submission>()
@@ -41,6 +41,12 @@ function SubmissionEvidence({ id, embedded }: { id: string; embedded?: Submissio
     </Disclosure>
   )
 }
+import { Button, Card } from '@/components/ui'
+import { deltaColor } from '@/components/CostBridgeWorkbench'
+import { label } from '@/utils/analysisPatches'
+import type { AuditEntry } from '@/api/client'
+import { auditSummary, evidenceMoney, evidencePercent } from '@/utils/auditEvidence'
+import SubmissionEvidenceDrawer, { DecisionBadge, RiskBadge } from '@/components/SubmissionEvidenceDrawer'
 
 export default function FinanceAuditLog({ entries, loading, error, onRefresh }: {
   entries: AuditEntry[]; loading: boolean; error: string; onRefresh: () => void
@@ -48,7 +54,7 @@ export default function FinanceAuditLog({ entries, loading, error, onRefresh }: 
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Finance Audit Log</h1>
+        <div><h1 className="text-2xl font-bold">Finance Audit Log</h1><p className="mt-1 text-sm text-product">Recorded decisions, cost impact and supporting submission evidence.</p></div>
         <Button disabled={loading} onClick={onRefresh}>Refresh</Button>
       </div>
       {loading && <p role="status" className="text-sm">Loading audit records…</p>}
@@ -56,10 +62,9 @@ export default function FinanceAuditLog({ entries, loading, error, onRefresh }: 
       {!entries.length && !loading && !error && <p className="text-sm text-product">No Finance decisions recorded.</p>}
       {entries.length > 0 && (
         <div className="overflow-auto">
-          <table className="min-w-[720px] w-full text-left text-xs">
-            <thead className="border-b border-line"><tr>
-              {['Timestamp', 'Product / submission', 'Reviewer', 'Decision', 'Cost delta', 'Comment', 'Evidence'].map((header) =>
-                <th key={header} className="p-2">{header}</th>)}
+          <table className="min-w-[920px] w-full text-left text-xs">
+            <thead className="border-b border-line bg-frame"><tr>
+              {['Timestamp', 'Product / submission', 'Reviewer', 'Decision', 'Cost variance', 'Risk', 'Comment', 'Evidence'].map((header) => <th key={header} className="p-3">{header}</th>)}
             </tr></thead>
             <tbody>{entries.map((entry, index) => {
               const decision = record(entry.decision)
@@ -75,16 +80,17 @@ export default function FinanceAuditLog({ entries, loading, error, onRefresh }: 
               const delta = typeof cost === 'number' && Number.isFinite(cost) ? cost : null
               const id = entry.submission_id ?? label(evidence.submission_id)
               const auditEvidence = entry.evidence ?? entry.submission
+              const summary = auditSummary(entry)
               return (
-                <tr className="align-top border-b border-line" key={id + ':' + index}>
-                  <td className="p-2">{time || '—'}</td>
-                  <td className="p-2">{title && <p>{title}</p>}<span className="font-mono">{id || '—'}</span>
-                    {id.startsWith('demo-') && <p className="text-product">Offline demo</p>}</td>
-                  <td className="p-2">{reviewer || '—'}</td>
-                  <td className="p-2">{status ? <Badge className={/^APPROVE/i.test(status) ? 'bg-green-50 text-green-800' : /^REJECT/i.test(status) ? 'bg-red-50 text-red-800' : ''}>{status}</Badge> : '—'}</td>
-                  <td className={`money p-2 ${deltaColor(delta ?? 0)}`}>{delta === null ? '—' : signedMoney(delta)}</td>
-                  <td className="p-2">{comment || '—'}</td>
-                  <td className="p-2"><SubmissionEvidence id={id} embedded={auditEvidence} /></td>
+                <tr className="align-top border-b border-line" key={label(entry.audit_id) || summary.id + ':' + index}>
+                  <td className="p-3 whitespace-nowrap">{summary.date}</td>
+                  <td className="p-3"><p className="font-semibold">{summary.title}</p><span className="block max-w-[220px] break-all font-mono text-xs text-muted">{summary.id || '—'}</span>{summary.offline && <p className="text-product">Offline demo</p>}</td>
+                  <td className="p-3">{summary.reviewer}</td>
+                  <td className="p-3"><DecisionBadge status={summary.status} /></td>
+                  <td className={`money p-3 whitespace-nowrap ${deltaColor(summary.delta ?? 0)}`}><div className="font-semibold">{evidenceMoney(summary.delta, true)}</div><div>{evidencePercent(summary.pct)}</div></td>
+                  <td className="p-3"><RiskBadge risk={summary.risk} /></td>
+                  <td className="p-3 max-w-[230px] whitespace-pre-wrap break-words">{summary.comment || '—'}</td>
+                  <td className="p-3"><SubmissionEvidenceDrawer entry={entry} /></td>
                 </tr>
               )
             })}</tbody>

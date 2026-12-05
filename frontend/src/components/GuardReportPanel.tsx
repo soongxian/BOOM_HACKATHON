@@ -21,7 +21,7 @@ export default function GuardReportPanel({ submission, offline, disabled, onAppl
   submission: Submission
   offline: boolean
   disabled: boolean
-  onApply: (patches: DraftPatch[]) => void
+  onApply?: (patches: DraftPatch[]) => void
 }) {
   const semantic = submission.ai_semantic_result
   const report = record(semantic)
@@ -32,7 +32,7 @@ export default function GuardReportPanel({ submission, offline, disabled, onAppl
   const groups = [
     { name: 'Hard data findings', rows: hard, summary: !hard.length && Array.isArray(submission.hard_rule_violations) ? 'No hard data violations reported.' : '' },
     { name: offline || report.cached === true || submission.request.use_cached_ai ? 'Cached engineering findings' : 'AI engineering findings',
-      rows: engineering, summary: label(semantic) },
+      rows: engineering, summary: label(semantic) || (label(report.status) ? `Engineering status: ${label(report.status)}` : '') },
   ].filter(({ rows, summary }) => rows.length || summary)
   const patches = groups.flatMap(({ rows }) => rows.flatMap((item) => resolvePatch(submission.request.proposed, item) ?? []))
   if (!groups.length) return null
@@ -41,7 +41,7 @@ export default function GuardReportPanel({ submission, offline, disabled, onAppl
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">Guard report</h2>
-        {patches.length > 0 && <Button disabled={disabled} onClick={() => onApply(patches)}>Apply all fixes</Button>}
+        {onApply && patches.length > 0 && <Button disabled={disabled} onClick={() => onApply(patches)}>Apply all fixes</Button>}
       </div>
       {groups.map(({ name, rows, summary }) => (
         <section key={name} className="space-y-2">
@@ -65,7 +65,7 @@ export default function GuardReportPanel({ submission, offline, disabled, onAppl
                   <span className="rounded-md bg-green-50 px-2 py-0.5 text-green-700">{suggested || '—'}</span>
                 </p>}
                 {label(item.suggested_fix ?? item.fix) && <p className="text-product">Suggested fix: {label(item.suggested_fix ?? item.fix)}</p>}
-                {patch && <Button disabled={disabled} onClick={() => onApply([patch])}>Apply fix</Button>}
+                {onApply && patch && <Button disabled={disabled} onClick={() => onApply([patch])}>Apply fix</Button>}
               </article>
             )
           })}

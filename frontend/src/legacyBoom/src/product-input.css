@@ -408,6 +408,35 @@
   letter-spacing: -0.5px;
   color: #526fae;
 }
+.touch-range-inline-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  border: 1px solid #b9c9ed;
+  border-radius: 6px;
+  background: #f8faff;
+  padding: 4px 7px;
+  color: #1d4ed8;
+  font-size: 19px;
+  font-weight: 600;
+  cursor: text;
+}
+.touch-range-inline-value:focus-within {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.touch-range-inline-value input {
+  width: 8ch;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  appearance: textfield;
+}
+.touch-range-inline-value input::-webkit-inner-spin-button,
+.touch-range-inline-value input::-webkit-outer-spin-button { appearance: none; }
 .touch-range input[type="range"] {
   appearance: none;
   width: 100%;
@@ -563,7 +592,7 @@
 }
 .touch-change-review {
   margin-top: 22px;
-  padding-bottom: 0;
+  padding-bottom: 23px;
   overflow: hidden;
 }
 .change-count {
@@ -606,14 +635,14 @@
 }
 .touch-changes strong {
   display: block;
-  font-size: 12px;
-  font-weight: 500;
-  color: #657795;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
 }
 .touch-changes small {
   display: block;
-  font-size: 12px;
-  color: #9eabbe;
+  font-size: 13px;
+  color: #475569;
   margin-top: 3px;
 }
 .touch-change-values {
@@ -621,30 +650,33 @@
   align-items: center;
   gap: 12px;
   flex: 1;
-  font-size: 12px;
+  font-size: 14px;
   min-width: 0;
 }
 .touch-change-values > span {
-  color: #97a5bc;
+  color: #64748b;
   max-width: 45%;
   overflow-wrap: anywhere;
 }
 .touch-change-values > strong {
-  color: #6a83b5;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-radius: 4px;
+  padding: 3px 6px;
   max-width: 48%;
   overflow-wrap: anywhere;
 }
 .touch-change-values > svg {
   flex-shrink: 0;
-  color: #b1bfd4;
+  color: #2563eb;
 }
 .touch-changes > li > button {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 6px;
-  color: #9fadc1;
-  font-size: 12px;
+  color: #475569;
+  font-size: 13px;
 }
 .touch-submit-bar {
   margin: 17px -23px 0;
@@ -1108,10 +1140,10 @@
   .touch-change-values {
     order: 3;
     flex-basis: 100%;
-    font-size: 12px;
+    font-size: 14px;
   }
   .touch-change-values > strong {
-    font-size: 12px;
+    font-size: 14px;
   }
   .touch-changes > li > button {
     margin-left: auto;
@@ -1219,6 +1251,27 @@
   border-radius: 12px;
   box-shadow: 0 -4px 12px rgb(38 55 76 / 5%);
 }
+
+/* Keep the touch editor legible against its white panels. */
+.touch-config-panel,
+.touch-operations { color: #0f172a; }
+.touch-config-panel .touch-panel-title h2,
+.touch-operations .touch-panel-title h2,
+.touch-field-heading strong,
+.touch-material-options strong,
+.touch-operations-grid summary strong { color: #0f172a; }
+.touch-config-panel .touch-eyebrow,
+.touch-operations .touch-eyebrow { color: #1e3a8a; }
+.touch-material-options small,
+.touch-custom-material,
+.touch-range-label > span,
+.touch-range-ends,
+.touch-select,
+.touch-detail-content p,
+.touch-operations-grid summary small,
+.exact-input { color: #475569; }
+.exact-input > input { color: #0f172a; }
+.touch-operations-grid summary > svg { color: #475569; }
 @media (max-width: 640px) {
   .touch-input > .touch-submit-bar--sticky {
     flex-direction: row;

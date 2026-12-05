@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Dialog } from 'radix-ui'
 import { Upload, X } from 'lucide-react'
 import { Button, Label } from '@/components/ui'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { csvColumns, csvSample, jsonSample, parseErpBom } from '@/utils/erpImport'
 import type { BomNode } from '@/mock/data/everydayProducts'
 
@@ -57,10 +58,10 @@ export default function ErpImportModal({ onImport }: { onImport: (baseline: BomN
           <div className="mt-4 grid gap-3">
             <div className="flex items-center gap-2">
               <Label htmlFor="erp-format">Format</Label>
-              <select id="erp-format" value={format} className="rounded-lg border border-line px-3 py-2 text-sm"
-                onChange={(event) => { setFormat(event.target.value === 'CSV' ? 'CSV' : 'JSON'); setError(''); setStatus('') }}>
-                <option>JSON</option><option>CSV</option>
-              </select>
+              <Select value={format} onValueChange={(value) => { setFormat(value === 'CSV' ? 'CSV' : 'JSON'); setError(''); setStatus('') }}>
+                <SelectTrigger id="erp-format" className="w-28"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectGroup><SelectItem value="JSON">JSON</SelectItem><SelectItem value="CSV">CSV</SelectItem></SelectGroup></SelectContent>
+              </Select>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {([

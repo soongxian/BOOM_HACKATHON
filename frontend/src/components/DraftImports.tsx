@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Button, Label } from '@/components/ui'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { flattenBom } from '@/components/BomBreakdown'
 import { parseNonnegative, updatePart } from '@/utils/productInteraction'
 import type { BomNode } from '@/mock/data/everydayProducts'
@@ -68,10 +69,10 @@ export function DraftImports({ root, onUpdate }: {
   return (
     <div className="grid gap-2">
       <Label htmlFor={id + '-format'}>Import field changes</Label>
-      <select id={id + '-format'} value={format} onChange={(event) => { setFormat(event.target.value === 'CSV' ? 'CSV' : 'JSON'); setStatus('') }}
-        className="w-fit rounded-lg border border-line bg-white px-3 py-2 text-sm">
-        <option>JSON</option><option>CSV</option>
-      </select>
+      <Select value={format} onValueChange={(value) => { setFormat(value === 'CSV' ? 'CSV' : 'JSON'); setStatus('') }}>
+        <SelectTrigger id={id + '-format'} className="w-28"><SelectValue /></SelectTrigger>
+        <SelectContent><SelectGroup><SelectItem value="JSON">JSON</SelectItem><SelectItem value="CSV">CSV</SelectItem></SelectGroup></SelectContent>
+      </Select>
       <Label htmlFor={id}>Paste {format} changes</Label>
       <textarea id={id} value={input} onChange={(event) => { setInput(event.target.value); setStatus('') }} placeholder={example}
         className="min-h-20 w-full rounded-lg border border-line p-3 font-mono text-xs" />

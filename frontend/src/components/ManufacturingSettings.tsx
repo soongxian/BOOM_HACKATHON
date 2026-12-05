@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { flattenBom } from '@/components/BomBreakdown'
 import { Input, Label } from '@/components/ui'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { NumberField } from '@/components/NumberField'
 import Disclosure from '@/components/Disclosure'
 import type { BomNode } from '@/mock/data/everydayProducts'
@@ -44,11 +45,10 @@ function TextSetting({ label, value, approved, options, onCommit }: {
     <div className="grid min-w-0 gap-1">
       <Label htmlFor={id}>{label}</Label>
       {options ? (
-        <select id={id} value={value} aria-describedby={id + '-approved'}
-          onChange={(event) => onCommit(event.target.value)}
-          className="h-9 rounded-lg border border-line bg-white px-3 text-sm text-product focus-visible:outline-2 focus-visible:outline-accent">
-          {[...new Set([...options, value])].map((option) => <option key={option}>{option}</option>)}
-        </select>
+        <Select value={value} onValueChange={onCommit}>
+          <SelectTrigger id={id} aria-describedby={id + '-approved'}><SelectValue /></SelectTrigger>
+          <SelectContent><SelectGroup>{[...new Set([...options, value])].map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectGroup></SelectContent>
+        </Select>
       ) : (
         <Input key={value} id={id} defaultValue={value} aria-describedby={id + '-approved'}
           onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
@@ -103,10 +103,10 @@ export default function ManufacturingSettings({ root, baseline, onUpdate }: {
         {active && (
           <div className="mt-3 grid gap-3">
             <Label htmlFor={id + '-operation'}>Operation</Label>
-            <select id={id + '-operation'} value={active.key} onChange={(event) => setOperationKey(event.target.value)}
-              className="w-full rounded-lg border border-line bg-white p-2 text-sm text-product focus-visible:outline-2 focus-visible:outline-accent">
-              {operations.map(({ key, node, step }) => <option key={key} value={key}>{node.part_name} · Op {step.operation} · {step.description}</option>)}
-            </select>
+            <Select value={active.key} onValueChange={setOperationKey}>
+              <SelectTrigger id={id + '-operation'}><SelectValue /></SelectTrigger>
+              <SelectContent><SelectGroup>{operations.map(({ key, node, step }) => <SelectItem key={key} value={key}>{node.part_name} · Op {step.operation} · {step.description}</SelectItem>)}</SelectGroup></SelectContent>
+            </Select>
             <div key={active.key} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {productionFields.map(([field, label]) => (
                 <NumberField key={field} label={label} value={active.step[field]} approved={approvedStep?.[field]}

@@ -8,7 +8,9 @@ import '@/legacyBoom/src/product-input.css'
 import '@/legacyBoom/canvas.css'
 import { bicycle, type BomNode } from '@/mock/data/everydayProducts'
 import { api } from '@/api/client'
-import { Badge } from '@/components/ui'
+import { Badge, Button } from '@/components/ui'
+import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Scenario, createScenarioDraft } from '@/mock/data/scenarios'
 
 declare const __BICYCLE_MATERIAL_PRICES__: Record<string, Record<string, number>>
@@ -42,17 +44,46 @@ function RangeControl({
   min = 0,
   step = 0.1,
   format = (n: number) => String(n),
+  inlineValueInput = false,
   disabled,
   onChange,
-}: { label: string; value: number; current?: number | null; max?: number; min?: number; step?: number; format?: (value: number) => string; disabled: boolean; onChange: (value: number) => void }) {
+}: { label: string; value: number; current?: number | null; max?: number; min?: number; step?: number; format?: (value: number) => string; inlineValueInput?: boolean; disabled: boolean; onChange: (value: number) => void }) {
   const upper = Math.max(max, value, current ?? 0, min + step);
-  const [text, setText] = useState(String(value));
-  useEffect(() => setText(String(value)), [value]);
+  const displayValue = (number: number) => inlineValueInput ? number.toFixed(2) : String(number);
+  const [text, setText] = useState(displayValue(value));
+  useEffect(() => setText(displayValue(value)), [value, inlineValueInput]);
+  function commitText() {
+    const number = Number(text);
+    if (text.trim() && Number.isFinite(number) && number >= min && (step !== 1 || Number.isInteger(number))) {
+      if (number !== value) onChange(number);
+    }
+    else setText(displayValue(value));
+  }
   return (
     <div className="touch-range">
       <div className="touch-range-label">
         <span>{label}</span>
-        <strong>{format(value)}</strong>
+        {inlineValueInput ? (
+          <label className="touch-range-inline-value">
+            <span className="sr-only">{label} exact value</span>
+            <span aria-hidden="true">$</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              min={min}
+              step={step}
+              aria-label={`${label} exact value`}
+              value={text}
+              disabled={disabled}
+              onChange={(event) => setText(event.target.value)}
+              onBlur={commitText}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+                if (event.key === 'Escape') { setText(displayValue(value)); event.currentTarget.blur(); }
+              }}
+            />
+          </label>
+        ) : <strong>{format(value)}</strong>}
       </div>
       <input
         aria-label={label}
@@ -72,7 +103,7 @@ function RangeControl({
         </span>
         <span>{format(upper)}</span>
       </div>
-      <label className="exact-input">
+      {!inlineValueInput && <label className="exact-input">
         Enter exact value
         <input
           type="number"
@@ -82,19 +113,9 @@ function RangeControl({
           value={text}
           disabled={disabled}
           onChange={(e) => setText(e.target.value)}
-          onBlur={() => {
-            const n = Number(text);
-            if (
-              text.trim() &&
-              Number.isFinite(n) &&
-              n >= min &&
-              (step !== 1 || Number.isInteger(n))
-            )
-              onChange(n);
-            else setText(String(value));
-          }}
+          onBlur={commitText}
         />
-      </label>
+      </label>}
     </div>
   );
 }
@@ -236,10 +257,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
             CONFIGURE A CHANGE · SEE THE WHOLE IMPACT
           </span>
           <h1>A small change. What happens next?</h1>
-          <p>
-            Pick a bicycle scenario, click a part, and try a new material or supplier
-            price.
-          </p>
         </div>
       </div>
       <nav aria-label="Choose a bicycle scenario" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -322,10 +339,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                 <>
                   <div className="touch-field-heading">
                     <strong>Choose the material</strong>
-                    <span>
-                      Current:{" "}
-                      {approved?.node.material_spec || "Approved specification"}
-                    </span>
                   </div>
                   <div
                     className="touch-material-options"
@@ -362,6 +375,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                   </div>
                   <RangeControl
                     label={`Supplier price per ${unitName(part.node.uom)}`}
+                    inlineValueInput
                     value={part.node.unit_price ?? 0}
                     current={approved?.node.unit_price}
                     max={Math.max((approved?.node.unit_price ?? 10) * 2, 5)}
@@ -370,7 +384,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                     disabled={submitting}
                     onChange={(v) => edit("unit_price", v)}
                   />
-
                 </>
               ) : (
                 <p className="touch-empty">
@@ -385,10 +398,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
               <div>
                 <span className="touch-eyebrow">KEEP THE REAL WORKFLOW</span>
                 <h2>Production, storage & delivery</h2>
-                <p>
-                  Existing settings are prefilled. Open only what you need to
-                  change.
-                </p>
               </div>
               <Settings2 size={20} />
             </div>
@@ -409,26 +418,15 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                 <div className="touch-detail-content">
                   {operation && (
                     <>
-                      <label className="touch-select">
-                        Production step
-                        <select
-                          aria-label="Production step"
-                          value={operationIndex}
-                          disabled={submitting}
-                          onChange={(e) =>
-                            setOperationIndex(Number(e.target.value))
-                          }
-                        >
-                          {operations.map((op, i) => (
-                            <option
-                              value={i}
-                              key={`${op.path.join()}-${op.index}`}
-                            >
-                              {op.step.op_name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <div className="touch-select">
+                        <label htmlFor="production-step">Production step</label>
+                        <Select value={String(operationIndex)} disabled={submitting} onValueChange={(value) => setOperationIndex(Number(value))}>
+                          <SelectTrigger id="production-step" aria-label="Production step" className="mt-2"><SelectValue /></SelectTrigger>
+                          <SelectContent><SelectGroup>
+                            {operations.map((op, i) => <SelectItem value={String(i)} key={`${op.path.join()}-${op.index}`}>{op.step.op_name}</SelectItem>)}
+                          </SelectGroup></SelectContent>
+                        </Select>
+                      </div>
                       <RangeControl
                         label="Run time per product"
                         value={operation.step.run_time_min ?? 0}
@@ -553,13 +551,9 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                   Your change list{" "}
                   <span className="change-count">{changes.length}</span>
                 </h2>
-                <p>
-                  Compared with the current approved product. Example proposals
-                  may already contain changes.
-                </p>
               </div>
-              <button
-                className="touch-text-button"
+              <Button
+                variant="outline"
                 type="button"
                 disabled={submitting || !changes.length}
                 onClick={() => {
@@ -568,8 +562,8 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                   onChangeProposed?.(copy);
                 }}
               >
-                <RotateCcw size={14} /> Restore current product
-              </button>
+                <RotateCcw size={14} aria-hidden="true" /> Restore current product
+              </Button>
             </div>
             {changes.length ? (
               <ul className="touch-changes">
@@ -601,10 +595,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                 ))}
               </ul>
             ) : (
-              <p className="touch-empty">
-                No changes yet. Select a part and try a material or price
-                change.
-              </p>
+              <Empty role="status"><EmptyHeader><EmptyTitle>No changes yet</EmptyTitle></EmptyHeader></Empty>
             )}
           </section>
           <section className="touch-advanced" aria-label="Engineering editor and imports">
@@ -614,7 +605,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                 onChangeProposed={onChangeProposed}
                 onResetProposed={onResetDraft}
                 mode="INPUT"
-                onRunPipeline={onProceedToPipeline}
                 submitting={submitting}
                 onInjectAnomaly={onInjectMutation}
                 onImportPayload={onImportPayload}

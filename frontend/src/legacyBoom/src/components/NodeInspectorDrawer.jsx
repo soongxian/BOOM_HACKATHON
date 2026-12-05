@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { VALID_UOMS } from "../shared/types.js";
 import { formatCurrency, formatSignedCurrency } from "../utils/formatters.js";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const STORAGE_TYPES = [
   { id: "STANDARD", label: "Standard" },
@@ -699,19 +700,16 @@ function BuyPartEditor({ node, baselineNode, onUpdate, onResetPart }) {
         </div>
         <div>
           <FieldLabel htmlFor="buy-uom" label="UOM" />
-          <select
-            id="buy-uom"
-            value={node.uom || "PCS"}
-            onChange={(e) => onUpdate({ uom: e.target.value })}
-            className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#1D4ED8]"
-          >
-            {uomOptions.map((u) => (
-              <option key={u} value={u}>
-                {u}
-                {!VALID_UOMS.includes(u) ? " (Invalid)" : ""}
-              </option>
-            ))}
-          </select>
+          <Select value={node.uom || "PCS"} onValueChange={(value) => onUpdate({ uom: value })}>
+            <SelectTrigger id="buy-uom" className="w-full font-mono text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectGroup>
+              {uomOptions.map((u) => (
+                <SelectItem key={u} value={u}>
+                  {u}{!VALID_UOMS.includes(u) ? " (Invalid)" : ""}
+                </SelectItem>
+              ))}
+            </SelectGroup></SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -1499,23 +1497,19 @@ function LogisticsEditor({
       {(partLevelLogistics.length > 0 || buyParts.length > 0) && (
         <div>
           <FieldLabel htmlFor="log-scope" label="Logistics Cost Scope" />
-          <select
-            id="log-scope"
-            value={targetId}
-            onChange={(e) => onChangeTargetId(e.target.value)}
-            className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#1D4ED8]"
-          >
-            <option value={proposed.part_id}>
-              {proposed.part_id} · Root FG Logistics
-              {proposed.logistics ? " (Active)" : ""}
-            </option>
-            {buyParts.map((b) => (
-              <option key={b.node.part_id} value={b.node.part_id}>
-                {b.node.part_id} · {b.node.part_name}
-                {b.node.logistics ? " (Part Surcharge)" : ""}
-              </option>
-            ))}
-          </select>
+          <Select value={targetId} onValueChange={onChangeTargetId}>
+            <SelectTrigger id="log-scope" className="w-full font-mono text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectGroup>
+              <SelectItem value={proposed.part_id}>
+                {proposed.part_id} · Root FG Logistics{proposed.logistics ? " (Active)" : ""}
+              </SelectItem>
+              {buyParts.map((b) => (
+                <SelectItem key={b.node.part_id} value={b.node.part_id}>
+                  {b.node.part_id} · {b.node.part_name}{b.node.logistics ? " (Part Surcharge)" : ""}
+                </SelectItem>
+              ))}
+            </SelectGroup></SelectContent>
+          </Select>
         </div>
       )}
 

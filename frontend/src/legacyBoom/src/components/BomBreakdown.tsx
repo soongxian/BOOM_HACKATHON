@@ -32,7 +32,6 @@ export function BomBreakdown({ product, parts, selected, onSelect, disabled }: {
   return (
     <section className="bom-breakdown" aria-label="Bill of materials">
       <h3>Bill of materials</h3>
-      <p>Quantities are per parent assembly. Select a purchased part to edit it.</p>
       <strong>{product.part_name}</strong>
       <ul>{product.children.map((child, i) => branch(child, [i], 1))}</ul>
     </section>

@@ -32,7 +32,7 @@ export const ProductScene = Scene
 export const BomBreakdown = Breakdown
 export type CanvasProps = {
   baseline: OriginalBom; proposed: OriginalBom; onChangeProposed: (root: OriginalBom) => void
-  onResetProposed: () => void; mode: string; onRunPipeline: () => void; submitting: boolean
+  onResetProposed: () => void; mode: string; onRunPipeline?: () => void; submitting: boolean
   onInjectAnomaly?: () => void; onImportPayload: (payload: { baseline: OriginalBom; proposed: OriginalBom }) => void; title: string
   findings?: JsonObject[]; suggestions?: JsonObject[]; pipelineStatus?: string | null; isRunning?: boolean
   onApplySuggestion?: (suggestion: JsonObject) => void

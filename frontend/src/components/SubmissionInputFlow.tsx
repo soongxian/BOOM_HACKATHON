@@ -137,11 +137,9 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
   }
   const [selected, setSelected] = useState(0),
     [operationIndex, setOperationIndex] = useState(0);
-  const [advanced, setAdvanced] = useState(false);
   useEffect(() => {
     setSelected(0);
     setOperationIndex(0);
-    setAdvanced(false);
   }, [activeScenarioId]);
   const parts = useMemo(() => productParts(draftProposed), [draftProposed]);
   const approvedParts = useMemo(
@@ -228,9 +226,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
             price.
           </p>
         </div>
-        <span className="example-label">
-          Example products · illustrative costs in USD
-        </span>
       </div>
       <nav aria-label="Choose a bicycle scenario" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {scenarios.map((scenario) => {
@@ -617,9 +612,25 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                 change.
               </p>
             )}
-            <div className="touch-submit-bar">
+          </section>
+          <section className="touch-advanced" aria-label="Engineering editor and imports">
+              <IndustrialFlowCanvas
+                baseline={draftBaseline}
+                proposed={draftProposed}
+                onChangeProposed={onChangeProposed}
+                onResetProposed={onResetDraft}
+                mode="INPUT"
+                onRunPipeline={onProceedToPipeline}
+                submitting={submitting}
+                onInjectAnomaly={onInjectMutation}
+                onImportPayload={onImportPayload}
+                title={draftMeta?.title || draftProposed.part_name}
+              />
+          </section>
+        </>
+      )}
+            <div className="touch-submit-bar touch-submit-bar--sticky">
               <div>
-                <span>Instant estimate · per product</span>
                 <div>
                   <small>
                     {preview ? money(preview.baseline.unit_standard_cost) : "—"}
@@ -637,10 +648,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                     </em>
                   )}
                 </div>
-                <p>
-                  Includes the current manufacturing plan. Final validation and
-                  AI findings follow submission.
-                </p>
               </div>
               <button
                 type="button"
@@ -660,39 +667,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                 <ArrowRight size={16} />
               </button>
             </div>
-          </section>
-          <section className="touch-advanced">
-            <button
-              type="button"
-              className="touch-advanced-toggle"
-              aria-expanded={advanced}
-              onClick={() => setAdvanced((v) => !v)}
-            >
-              <Settings2 size={15} />
-              <span>Engineering editor & imports</span>
-              <small>
-                Full flow canvas, technical fields, JSON / CSV and AI
-                instructions
-              </small>
-              <ChevronDown size={15} />
-            </button>
-            {advanced && (
-              <IndustrialFlowCanvas
-                baseline={draftBaseline}
-                proposed={draftProposed}
-                onChangeProposed={onChangeProposed}
-                onResetProposed={onResetDraft}
-                mode="INPUT"
-                onRunPipeline={onProceedToPipeline}
-                submitting={submitting}
-                onInjectAnomaly={onInjectMutation}
-                onImportPayload={onImportPayload}
-                title={draftMeta?.title || draftProposed.part_name}
-              />
-            )}
-          </section>
-        </>
-      )}
     </div>
   );
 }

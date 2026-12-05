@@ -1209,3 +1209,24 @@
 .scenario-outcome.review { color: #8b6017; background: #fcf2db; }
 .scenario-outcome.pass { color: #256549; background: #e5f3eb; }
 .scenario-outcome.custom { color: #355b9a; background: #e9effa; }
+
+.touch-input > .touch-submit-bar--sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin: 22px 0 0;
+  border: 1px solid #e5ebf5;
+  border-radius: 12px;
+  box-shadow: 0 -4px 12px rgb(38 55 76 / 5%);
+}
+@media (max-width: 640px) {
+  .touch-input > .touch-submit-bar--sticky {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+  }
+  .touch-submit-bar--sticky > div > p { display: none; }
+  .touch-submit-bar--sticky .touch-submit { width: auto; }
+}

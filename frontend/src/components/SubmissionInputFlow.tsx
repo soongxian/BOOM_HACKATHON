@@ -1,5 +1,9 @@
-import { Bike, Check } from 'lucide-react'
+import { useState } from 'react'
+import { Check } from 'lucide-react'
 import { Badge } from '@/components/ui'
+import BomBreakdown from '@/components/BomBreakdown'
+import ProductScene, { BicycleDrawing } from '@/components/ProductScene'
+import { bicycle } from '@/mock/data/everydayProducts'
 import { scenarios, type Scenario, type createScenarioDraft } from '@/mock/data/scenarios'
 
 const outcomeColors = {
@@ -15,6 +19,9 @@ type Props = {
 }
 
 export default function SubmissionInputFlow({ draft, onSelect }: Props) {
+  const [selectedId, setSelectedId] = useState('BIKE-FRAME')
+  const root = draft?.proposed ?? bicycle
+
   return (
     <section aria-labelledby="configure-heading" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -38,8 +45,8 @@ export default function SubmissionInputFlow({ draft, onSelect }: Props) {
                 ? 'border-[#7898E1] bg-[#F8FAFF] ring-2 ring-blue-100'
                 : 'border-line bg-white hover:border-[#7898E1]'}`}
             >
-              <span className="flex w-full items-center justify-between text-accent">
-                <Bike size={18} aria-hidden="true" />
+              <span className="flex w-full items-start justify-between gap-1 text-accent">
+                <BicycleDrawing root={scenario.proposed} compact />
                 {selected && <Check size={16} aria-hidden="true" />}
               </span>
               <span className="text-xs text-product">{scenario.stage}</span>
@@ -50,9 +57,13 @@ export default function SubmissionInputFlow({ draft, onSelect }: Props) {
           )
         })}
       </div>
-      <p role="status" className="text-xs text-product">
+      <p role="status" className="sr-only">
         {draft && `${draft.proposed.part_name} · Rev ${draft.baseline.revision} → Rev ${draft.proposed.revision} draft loaded`}
       </p>
+      <div className="grid items-start gap-[21px] lg:grid-cols-2">
+        <ProductScene root={root} selectedId={selectedId} onSelect={setSelectedId} />
+        <BomBreakdown root={root} selectedId={selectedId} onSelect={setSelectedId} />
+      </div>
     </section>
   )
 }

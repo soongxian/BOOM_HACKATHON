@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { ClipboardCheck, FlaskConical, Layers3, Menu, RotateCcw, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import { Badge, Button, Card, Input, Label } from '@/components/ui'
+import { Button, Card, Input, Label } from '@/components/ui'
+import SubmissionInputFlow from '@/components/SubmissionInputFlow'
+import { createScenarioDraft } from '@/mock/data/scenarios'
 
 const views = [
   { name: 'Workbench', icon: Layers3 },
@@ -39,6 +41,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [threshold, setThreshold] = useState('5')
   const [submission, setSubmission] = useState<object | null>(null)
+  const [draft, setDraft] = useState<ReturnType<typeof createScenarioDraft> | null>(null)
   const [workbenchTab, setWorkbenchTab] = useState<'configure' | 'results'>('configure')
 
   function navigate(nextView: View) {
@@ -49,6 +52,7 @@ export default function App() {
   function resetSession() {
     setThreshold('5')
     setSubmission(null)
+    setDraft(null)
     setWorkbenchTab('configure')
     navigate('Workbench')
   }
@@ -120,13 +124,14 @@ export default function App() {
                     2. Review &amp; results
                   </Button>
                 </div>
-                <Card>
-                  <Badge>{workbenchTab === 'configure' ? 'Awaiting submission' : 'Submitted'}</Badge>
-                  <h1 className="mt-3 text-2xl font-bold">{workbenchTab === 'configure' ? 'Configure product' : 'Review & results'}</h1>
-                  <p className="mt-2 text-sm text-muted">{workbenchTab === 'configure'
-                    ? 'Set up the approved BOM and proposed engineering change here.'
-                    : 'Review the submitted engineering change here.'}</p>
-                </Card>
+                {workbenchTab === 'configure' ? (
+                  <SubmissionInputFlow draft={draft} onSelect={(scenario) => setDraft(createScenarioDraft(scenario))} />
+                ) : (
+                  <Card>
+                    <h1 className="text-2xl font-bold">Review &amp; results</h1>
+                    <p className="mt-2 text-sm text-muted">Review the submitted engineering change here.</p>
+                  </Card>
+                )}
               </>
             ) : (
               <Card>

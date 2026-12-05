@@ -1,8 +1,12 @@
 import { AlertCircle, CheckCircle2, Circle, CircleMinus, LoaderCircle, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { Badge, Button, Card } from '@/components/ui'
 import { stages, stageStates, type StageState } from '@/api/adapter'
-import type { Decision, Status, Submission } from '@/api/client'
-import { usd } from '@/components/NumberField'
+import type { FinanceAction, Status, Submission } from '@/api/client'
+import type { DraftPatch } from '@/utils/analysisPatches'
+import GuardReportPanel from '@/components/GuardReportPanel'
+import CostBridgeWorkbench from '@/components/CostBridgeWorkbench'
+import AiVariancePanel from '@/components/AiVariancePanel'
+import FinanceDecisionBar from '@/components/FinanceDecisionBar'
 
 const stageStyle = {
   pending: [Circle, 'text-product'],
@@ -31,35 +35,28 @@ export function PipelineRail({ states }: { states: StageState[] }) {
   )
 }
 
-function messages(value: unknown): string[] {
-  if (typeof value === 'string') return value ? [value] : []
-  if (Array.isArray(value)) return value.flatMap(messages)
-  if (!value || typeof value !== 'object') return []
-  const item = value as Record<string, unknown>
-  return messages(item.message ?? item.summary ?? item.reason ?? item.findings)
-}
-
-export default function PipelineAnalysis({ submission, connection, lastProgress, running, deciding, onDecision }: {
+export default function PipelineAnalysis({
+  submission, connection, lastProgress, running, deciding, mutating, mutations, onDecision, onBack, onRandomise, onApply,
+}: {
   submission: Submission | null
   connection: string
   lastProgress?: Status
   running: boolean
   deciding: boolean
-  onDecision: (decision: Decision) => void
+  mutating: boolean
+  mutations: string[]
+  onDecision: (decision: FinanceAction) => void
+  onBack: () => void
+  onRandomise: () => void
+  onApply: (patches: DraftPatch[]) => void
 }) {
   const material = submission?.variance && typeof submission.variance === 'object' && 'material' in submission.variance
     ? Boolean(submission.variance.material) : false
   const offline = connection === 'Offline demo'
-  const variance = submission?.variance as { baseline_total?: unknown; proposed_total?: unknown } | undefined
-  const cached = (value: unknown) => offline || submission?.request?.use_cached_ai ||
-    Boolean(value && typeof value === 'object' && 'cached' in value && value.cached)
-  const findings = [
-    { label: 'Data checks', value: submission?.hard_rule_violations },
-    { label: 'Engineering review', value: submission?.ai_semantic_result, ai: true },
-    { label: 'Variance investigation', value: submission?.ai_variance_report, ai: true },
-  ]
+  const busy = running || deciding || mutating
 
   return (
+    <div className="space-y-4">
     <Card className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -67,32 +64,31 @@ export default function PipelineAnalysis({ submission, connection, lastProgress,
           {submission && <p className="mt-1 break-all font-mono text-xs text-product">Submission {submission.submission_id}</p>}
           {running && <p role="status" className="mt-1 text-sm text-product">Submitting…</p>}
         </div>
-        <Badge className={offline ? 'border-amber-200 bg-amber-50 text-amber-800' : ''}>{connection}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge className={offline ? 'border-amber-200 bg-amber-50 text-amber-800' : ''}>{connection}</Badge>
+          <Button onClick={onBack}>Back to Flow Editor</Button>
+          <Button disabled={busy || !submission} onClick={onRandomise}>{mutating ? 'Injecting…' : 'Randomise Changes'}</Button>
+        </div>
       </div>
       <div aria-live="polite">
         <PipelineRail states={stageStates(submission?.status, lastProgress, material)} />
       </div>
-      {typeof variance?.baseline_total === 'number' && typeof variance.proposed_total === 'number' &&
-        <p className="text-sm text-product">Cost per product: <span className="money">{usd.format(variance.baseline_total)} → {usd.format(variance.proposed_total)}</span></p>}
-      {findings.map(({ label, value, ai }) => {
-        const notes = messages(value)
-        if (!notes.length) return null
-        return (
-          <div className="rounded-lg border border-line p-3" key={label}>
-            <h2 className="text-sm font-semibold">{ai && cached(value) ? 'Cached ' + label.toLowerCase() : label}</h2>
-            {notes.map((note, index) => <p className="mt-1 text-sm text-product" key={index}>{note}</p>)}
-          </div>
-        )
-      })}
-      {submission?.status === 'AWAITING_FINANCE' && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-          <span className="mr-2 text-sm font-medium">Awaiting Finance sign-off</span>
-          <Button disabled={deciding} variant="primary" onClick={() => onDecision('APPROVED')}>Approve</Button>
-          <Button disabled={deciding} onClick={() => onDecision('REJECTED')}>Reject</Button>
+      {mutations.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+          <div><p className="font-semibold">Injected changes</p>
+            <ul className="text-product">{mutations.map((mutation, index) => <li key={index}>{mutation}</li>)}</ul></div>
+          <Button disabled={busy || !submission} onClick={onRandomise}>Inject Another</Button>
         </div>
       )}
-      {(submission?.status === 'APPROVED' || submission?.status === 'REJECTED') &&
-        <p role="status" className="text-sm font-medium">Finance decision: {submission.status === 'APPROVED' ? 'Approved' : 'Rejected'}</p>}
     </Card>
+    {submission && (
+      <div className="space-y-4" key={submission.submission_id}>
+        <GuardReportPanel submission={submission} offline={offline} disabled={busy} onApply={onApply} />
+        <CostBridgeWorkbench submission={submission} />
+        <AiVariancePanel submission={submission} offline={offline} busy={busy} onApply={onApply} />
+        <FinanceDecisionBar submission={submission} busy={busy} onDecision={onDecision} />
+      </div>
+    )}
+    </div>
   )
 }

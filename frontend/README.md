@@ -1,0 +1,28 @@
+# BOOM frontend
+
+Run with Node.js 22.12 or newer. The interaction tests use Node's synchronous module hooks (22.15 or newer on the Node 22 line).
+
+From the repository root:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://127.0.0.1:3000/. Vite proxies API calls to http://127.0.0.1:5242 by default. To override the proxy target, set VITE_API_TARGET before starting Vite. For a separately hosted API, set VITE_API_BASE_URL to its origin and configure that API to allow the frontend origin. Offline demo records live in memory.
+
+```powershell
+npm run build
+node --test tests/productInteraction.test.js
+```
+
+## ERP import
+
+Under **Engineering editor & imports**, open **Import ERP BOMs**. Paste or choose both the approved and proposed files. Both must validate before the editor replaces its current BOMs. The dialog includes copyable JSON and CSV examples.
+
+- **JSON** uses one root per file and recursive `children` arrays. Each node requires `part_id`, `part_name`, `type` (MAKE or BUY) and `qty_per`. BUY requires `unit_price`; MAKE requires `standard_lot_size`. Missing revision, unit of measure and scrap default to A, PCS and 0. Routing, storage and delivery can be omitted.
+- **CSV** uses one row per part. Required columns are `parent_id,part_id,part_name,type,qty_per`. Leave `parent_id` blank on the single root. Row order does not matter. BUY requires `unit_price`; MAKE requires `standard_lot_size`. Optional columns include `revision,uom,scrap_rate,material_spec,routing_steps`.
+- **Routing** uses a JSON array in `routing_steps`. Each step has `operation,description,setup_minutes,labour_minutes,machine_minutes,labour_rate,machine_rate,headcount,labour_overhead`. In CSV, enclose the array in a quoted cell and double embedded quotes.
+- **Warehouse CSV fields** are `storage_type,storage_days,monthly_storage_per_unit,handling_per_unit,packaging_per_unit`. **Delivery CSV fields** are `freight_mode,supplier,freight_per_shipment,shipment_lot_size,duty_rate,insurance_per_unit`. Include all fields in a group or leave that group blank.
+- Scrap, overhead and duty use fractions. Use unique part IDs within each BOM. If the same part appears in multiple branches, give each occurrence a distinct ID and use that ID for its descendants. Keep corresponding IDs consistent across the approved and proposed files so the review can match them.

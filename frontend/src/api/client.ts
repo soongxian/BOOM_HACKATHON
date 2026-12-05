@@ -1,7 +1,7 @@
 import axios from 'axios'
 import type { BomNode } from '@/mock/data/everydayProducts'
 
-const baseURL = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') || ''
+const baseURL = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') || ''
 const http = axios.create({ baseURL, timeout: 10000, headers: { Accept: 'application/json' } })
 
 export type SubmissionRequest = {
@@ -33,7 +33,8 @@ export type Submission = {
 }
 
 export type Decision = 'APPROVED' | 'REJECTED'
-export type AuditEntry = { submission_id?: string; created_at?: string; decision?: unknown; status?: string }
+export type FinanceAction = { action: 'APPROVE' | 'REJECT'; actor: string; comment?: string }
+export type AuditEntry = Record<string, unknown> & { submission_id?: string; created_at?: string; decision?: unknown; status?: string }
 export type CatalogScenario = { id?: string; scenario_id?: string; title?: string; name?: string; baseline?: BomNode; proposed?: BomNode }
 export type ScenarioPair = { baseline: BomNode; proposed: BomNode; mutations: unknown[] }
 
@@ -44,12 +45,14 @@ export const api = {
   scenarios: async (signal?: AbortSignal) => (await http.get<{ scenarios: CatalogScenario[] }>('/api/scenarios', { signal })).data.scenarios,
   mutate: async (scenarioId: string, signal?: AbortSignal) =>
     (await http.post<ScenarioPair>('/api/scenarios/mutate', { scenario_id: scenarioId, mutations: [] }, { signal })).data,
+  inject: async (scenarioId: string, pair: Pick<ScenarioPair, 'baseline' | 'proposed'>, signal?: AbortSignal) =>
+    (await http.post<ScenarioPair>('/api/scenarios/mutate', { scenario_id: scenarioId, ...pair, randomize: true }, { signal })).data,
   submit: async (request: SubmissionRequest, signal?: AbortSignal) =>
     (await http.post<{ submission_id: string; ws_url?: string }>('/api/submissions', request, { signal })).data,
   submission: async (id: string, signal?: AbortSignal) =>
     (await http.get<{ submission: Submission }>(submissionPath(id), { signal })).data.submission,
-  decide: async (id: string, decision: Decision, signal?: AbortSignal) =>
-    (await http.post<{ submission: Submission }>(submissionPath(id) + '/decision', { decision }, { signal })).data.submission,
+  decide: async (id: string, decision: FinanceAction, signal?: AbortSignal) =>
+    (await http.post<{ submission: Submission }>(submissionPath(id) + '/decision', decision, { signal })).data.submission,
   audit: async (signal?: AbortSignal) => (await http.get<{ entries: AuditEntry[] }>('/api/audit-logs', { signal })).data.entries,
   parts: async (signal?: AbortSignal) => (await http.get('/Parts', { signal })).data,
 }
@@ -72,6 +75,8 @@ export function unreachable(error: unknown) {
     (!error.response && error.code === 'ERR_NETWORK')
   )
 }
+
+export const isConflict = (error: unknown) => axios.isAxiosError(error) && error.response?.status === 409
 
 export function errorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {

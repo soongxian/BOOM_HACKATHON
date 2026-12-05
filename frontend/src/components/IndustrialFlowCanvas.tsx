@@ -18,13 +18,14 @@ function layout(root: BomNode) {
   return nodes
 }
 
-export default function IndustrialFlowCanvas({ root, baseline, changes, onUpdate, onRun, submitting }: {
+export default function IndustrialFlowCanvas({ root, baseline, changes, onUpdate, onRun, submitting, running }: {
   root: BomNode
   baseline: BomNode
   changes: BomChange[]
   onUpdate: (action: (root: BomNode) => BomNode) => void
   onRun: () => void
   submitting: boolean
+  running: boolean
 }) {
   const [selectedId, setSelectedId] = useState<string>()
   const [open, setOpen] = useState(false)
@@ -41,7 +42,8 @@ export default function IndustrialFlowCanvas({ root, baseline, changes, onUpdate
         <div className="relative" style={{ width: Math.max(...nodes.map(({ x }) => x)) + 224, height: nodes.length * 74 + 16 }}>
           <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" fill="none" stroke="#91A9A2" strokeWidth="1.5">
             {nodes.map(({ node, x, y, parent }) => parent && (
-              <path key={node.part_id} d={`M${parent.x + 208} ${parent.y + 30} H${x - 18} V${y + 30} H${x}`} />
+              <path key={node.part_id} className={running ? 'pipeline-edge-running' : undefined}
+                d={`M${parent.x + 208} ${parent.y + 30} H${x - 18} V${y + 30} H${x}`} />
             ))}
           </svg>
           {nodes.map(({ node, x, y }) => (

@@ -34,7 +34,15 @@ export type Submission = {
 
 export type Decision = 'APPROVED' | 'REJECTED'
 export type FinanceAction = { action: 'APPROVE' | 'REJECT'; actor: string; comment?: string }
-export type AuditEntry = Record<string, unknown> & { submission_id?: string; created_at?: string; decision?: unknown; status?: string }
+export type AuditEntry = Record<string, unknown> & {
+  submission_id?: string
+  created_at?: string
+  decided_at?: string
+  reviewer_name?: string
+  delta?: number
+  decision?: unknown
+  status?: string
+}
 export type CatalogScenario = { id?: string; scenario_id?: string; title?: string; name?: string; baseline?: BomNode; proposed?: BomNode }
 export type ScenarioPair = { baseline: BomNode; proposed: BomNode; mutations: unknown[] }
 type ScenarioCatalogResponse = CatalogScenario[] | { scenarios?: CatalogScenario[] }
@@ -160,7 +168,7 @@ export const api = {
     normalizeSubmission((await http.get<Submission>(submissionPath(id), { signal })).data),
   decide: async (id: string, decision: FinanceAction, signal?: AbortSignal) =>
     normalizeSubmission((await http.post<Submission>(submissionPath(id) + '/decision', decision, { signal })).data),
-  audit: async (signal?: AbortSignal) => (await http.get<{ entries: AuditEntry[] }>('/api/audit-logs', { signal })).data.entries,
+  audit: async (signal?: AbortSignal) => (await http.get<AuditEntry[]>('/api/audit-logs', { signal })).data,
   parts: async (signal?: AbortSignal) => (await http.get('/Parts', { signal })).data,
 }
 

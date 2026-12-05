@@ -65,13 +65,13 @@ export default function FinanceAuditLog({ entries, loading, error, onRefresh }: 
               const decision = record(entry.decision)
               const evidence = record(entry.evidence ?? entry.submission)
               const variance = record(evidence.variance)
-              const date = label(entry.timestamp ?? decision.decided_at ?? entry.created_at)
+              const date = label(entry.timestamp ?? entry.decided_at ?? decision.decided_at ?? entry.created_at)
               const time = date && Number.isFinite(Date.parse(date)) ? new Date(date).toLocaleString() : date
               const status = label(entry.status ?? decision.action ?? decision.decision ?? entry.decision ?? entry.action)
               const title = label(entry.product ?? entry.product_name ?? entry.title ?? record(evidence.request).title)
-              const reviewer = label(entry.reviewer ?? entry.actor ?? decision.actor)
+              const reviewer = label(entry.reviewer ?? entry.reviewer_name ?? entry.actor ?? decision.actor)
               const comment = label(entry.comment ?? decision.comment)
-              const cost = entry.cost_delta ?? entry.total_cost_delta ?? variance.total_cost_delta ?? variance.delta
+              const cost = entry.cost_delta ?? entry.total_cost_delta ?? entry.delta ?? variance.total_cost_delta ?? variance.delta
               const delta = typeof cost === 'number' && Number.isFinite(cost) ? cost : null
               const id = entry.submission_id ?? label(evidence.submission_id)
               const auditEvidence = entry.evidence ?? entry.submission

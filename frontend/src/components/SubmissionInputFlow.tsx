@@ -1,16 +1,17 @@
 import { finishColor } from "@/legacyBoom/materialFinish"
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { ArrowRight, Check, ChevronDown, Layers, LoaderCircle, RotateCcw, Settings2, Sparkles, Truck, Warehouse } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowRight, Check, Layers, LoaderCircle, RotateCcw, Sparkles } from 'lucide-react'
 import { computeCostRollup } from '@/legacyBoom/mock/costing/engine.js'
 import { toOriginalBom, fromOriginalBom } from '@/legacyBoom/adapter.js'
-import { productParts, productionSteps, patchProduct, productChanges, materialChoices, undoProductChange, ProductScene, BomBreakdown, IndustrialFlowCanvas, type OriginalBom, type ProductChange } from '@/legacyBoom/configureSupport'
+import { productParts, patchProduct, productChanges, materialChoices, undoProductChange, ProductScene, BomBreakdown, IndustrialFlowCanvas, type OriginalBom, type ProductChange } from '@/legacyBoom/configureSupport'
 import '@/legacyBoom/src/product-input.css'
 import '@/legacyBoom/canvas.css'
 import { bicycle, type BomNode } from '@/mock/data/everydayProducts'
 import { api } from '@/api/client'
 import { Badge, Button } from '@/components/ui'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import RangeControl from '@/components/RangeControl'
+import WorkflowOverview from '@/components/WorkflowOverview'
 import type { Scenario, createScenarioDraft } from '@/mock/data/scenarios'
 
 declare const __BICYCLE_MATERIAL_PRICES__: Record<string, Record<string, number>>
@@ -25,6 +26,7 @@ type Props = {
   onImport: (baseline: BomNode, proposed: BomNode) => void
   pipelineRunning: boolean
   onRun: (request: CostingRequest) => Promise<void>
+  onEditWorkflow: () => void
 }
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", {
@@ -36,90 +38,7 @@ const unitName = (code: string) =>
   ({ PCS: "piece", KG: "kilogram", SET: "set", M: "metre" } as Record<string, string>)[code] ??
   code?.toLowerCase() ??
   "unit";
-function RangeControl({
-  label,
-  value,
-  current,
-  max = 100,
-  min = 0,
-  step = 0.1,
-  format = (n: number) => String(n),
-  inlineValueInput = false,
-  disabled,
-  onChange,
-}: { label: string; value: number; current?: number | null; max?: number; min?: number; step?: number; format?: (value: number) => string; inlineValueInput?: boolean; disabled: boolean; onChange: (value: number) => void }) {
-  const upper = Math.max(max, value, current ?? 0, min + step);
-  const displayValue = (number: number) => inlineValueInput ? number.toFixed(2) : String(number);
-  const [text, setText] = useState(displayValue(value));
-  useEffect(() => setText(displayValue(value)), [value, inlineValueInput]);
-  function commitText() {
-    const number = Number(text);
-    if (text.trim() && Number.isFinite(number) && number >= min && (step !== 1 || Number.isInteger(number))) {
-      if (number !== value) onChange(number);
-    }
-    else setText(displayValue(value));
-  }
-  return (
-    <div className="touch-range">
-      <div className="touch-range-label">
-        <span>{label}</span>
-        {inlineValueInput ? (
-          <label className="touch-range-inline-value">
-            <span className="sr-only">{label} exact value</span>
-            <span aria-hidden="true">$</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min={min}
-              step={step}
-              aria-label={`${label} exact value`}
-              value={text}
-              disabled={disabled}
-              onChange={(event) => setText(event.target.value)}
-              onBlur={commitText}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-                if (event.key === 'Escape') { setText(displayValue(value)); event.currentTarget.blur(); }
-              }}
-            />
-          </label>
-        ) : <strong>{format(value)}</strong>}
-      </div>
-      <input
-        aria-label={label}
-        type="range"
-        min={min}
-        max={upper}
-        step={step}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))}
-        style={{ "--range-progress": `${((value - min) / (upper - min)) * 100}%` } as CSSProperties}
-      />
-      <div className="touch-range-ends">
-        <span>{format(min)}</span>
-        <span>
-          {current != null ? `Current: ${format(current)}` : "Planning input"}
-        </span>
-        <span>{format(upper)}</span>
-      </div>
-      {!inlineValueInput && <label className="exact-input">
-        Enter exact value
-        <input
-          type="number"
-          min={min}
-          step={step}
-          aria-label={`${label} exact value`}
-          value={text}
-          disabled={disabled}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={commitText}
-        />
-      </label>}
-    </div>
-  );
-}
-export default function SubmissionInputFlow({ draft, scenarios: cards, loadingScenario, onSelect, onUpdate, onImport, pipelineRunning, onRun }: Props) {
+export default function SubmissionInputFlow({ draft, scenarios: cards, loadingScenario, onSelect, onUpdate, onImport, pipelineRunning, onRun, onEditWorkflow }: Props) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const submitting = sending || pipelineRunning
@@ -159,36 +78,18 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
       setError('Costing could not be submitted. Try again.')
     } finally { setSending(false) }
   }
-  const [selected, setSelected] = useState(0),
-    [operationIndex, setOperationIndex] = useState(0);
+  const [selected, setSelected] = useState(0);
   useEffect(() => {
     setSelected(0);
-    setOperationIndex(0);
   }, [activeScenarioId]);
   const parts = useMemo(() => productParts(draftProposed), [draftProposed]);
   const approvedParts = useMemo(
     () => productParts(draftBaseline),
     [draftBaseline],
   );
-  const operations = useMemo(
-    () => productionSteps(draftProposed),
-    [draftProposed],
-  );
-  const oldOperations = useMemo(
-    () => productionSteps(draftBaseline),
-    [draftBaseline],
-  );
   const part = parts[selected] ?? parts[0];
   const approved =
     part && approvedParts.find((p) => p.path.join() === part.path.join());
-  const operation = operations[operationIndex] ?? operations[0];
-  const oldOperation =
-    operation &&
-    oldOperations.find(
-      (p) =>
-        p.path.join() === operation.path.join() &&
-        p.step.op_seq === operation.step.op_seq,
-    );
   const changes = useMemo(
     () => productChanges(draftBaseline, draftProposed),
     [draftBaseline, draftProposed],
@@ -219,24 +120,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
   function edit(field: string, value: string | number) {
     if (part)
       onChangeProposed?.(patchProduct(draftProposed, part.path, field, value));
-  }
-  function editOperation(field: string, value: number) {
-    if (operation)
-      onChangeProposed?.(
-        patchProduct(
-          draftProposed,
-          operation.path,
-          field,
-          value,
-          operation.index,
-        ),
-      );
-  }
-  function editSection(section: 'warehouse' | 'logistics', field: string, value: number) {
-    const copy = structuredClone(draftProposed);
-    if (section === 'warehouse') copy.warehouse = { storage_days: 0, ...copy.warehouse, [field]: value };
-    else copy.logistics = { freight_cost_per_shipment: 0, shipment_lot_size: 100, ...copy.logistics, [field]: value };
-    onChangeProposed?.(copy);
   }
   const delta = preview
     ? preview.proposed.unit_standard_cost - preview.baseline.unit_standard_cost
@@ -375,7 +258,8 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                   </div>
                   <RangeControl
                     label={`Supplier price per ${unitName(part.node.uom)}`}
-                    inlineValueInput
+                    prefix="$"
+                    fixedDecimals={2}
                     value={part.node.unit_price ?? 0}
                     current={approved?.node.unit_price}
                     max={Math.max((approved?.node.unit_price ?? 10) * 2, 5)}
@@ -393,154 +277,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
               )}
             </section>
           </div>
-          <section className="touch-operations">
-            <div className="touch-panel-title">
-              <div>
-                <span className="touch-eyebrow">KEEP THE REAL WORKFLOW</span>
-                <h2>Production, storage & delivery</h2>
-              </div>
-              <Settings2 size={20} />
-            </div>
-            <div className="touch-operations-grid">
-              <details>
-                <summary>
-                  <Settings2 size={17} />
-                  <span>
-                    <strong>Production & labour</strong>
-                    <small>
-                      {operation
-                        ? `${operation.step.run_time_min} min · ${money(operation.step.labor_rate_per_hr)}/hour`
-                        : "No operations"}
-                    </small>
-                  </span>
-                  <ChevronDown size={15} />
-                </summary>
-                <div className="touch-detail-content">
-                  {operation && (
-                    <>
-                      <div className="touch-select">
-                        <label htmlFor="production-step">Production step</label>
-                        <Select value={String(operationIndex)} disabled={submitting} onValueChange={(value) => setOperationIndex(Number(value))}>
-                          <SelectTrigger id="production-step" aria-label="Production step" className="mt-2"><SelectValue /></SelectTrigger>
-                          <SelectContent><SelectGroup>
-                            {operations.map((op, i) => <SelectItem value={String(i)} key={`${op.path.join()}-${op.index}`}>{op.step.op_name}</SelectItem>)}
-                          </SelectGroup></SelectContent>
-                        </Select>
-                      </div>
-                      <RangeControl
-                        label="Run time per product"
-                        value={operation.step.run_time_min ?? 0}
-                        current={oldOperation?.step.run_time_min}
-                        max={Math.max(
-                          (oldOperation?.step.run_time_min ?? 10) * 2,
-                          30,
-                        )}
-                        step={0.1}
-                        format={(v) => `${v} min`}
-                        disabled={submitting}
-                        onChange={(v) => editOperation("run_time_min", v)}
-                      />
-                      <RangeControl
-                        label="Labour rate per hour"
-                        value={operation.step.labor_rate_per_hr ?? 0}
-                        current={oldOperation?.step.labor_rate_per_hr}
-                        max={100}
-                        step={0.5}
-                        format={money}
-                        disabled={submitting}
-                        onChange={(v) => editOperation("labor_rate_per_hr", v)}
-                      />
-                      <p>
-                        Enter a measured or estimated cycle time. AI checks
-                        plausibility; machine and setup settings remain in the
-                        engineering plan.
-                      </p>
-                    </>
-                  )}
-                </div>
-              </details>
-              <details>
-                <summary>
-                  <Warehouse size={17} />
-                  <span>
-                    <strong>Warehouse</strong>
-                    <small>
-                      {draftProposed.warehouse?.storage_days ?? 0} days in
-                      storage
-                    </small>
-                  </span>
-                  <ChevronDown size={15} />
-                </summary>
-                <div className="touch-detail-content">
-                  <RangeControl
-                    label="Days in storage"
-                    value={draftProposed.warehouse?.storage_days ?? 0}
-                    current={draftBaseline.warehouse?.storage_days ?? 0}
-                    max={60}
-                    step={1}
-                    format={(v) => `${v} days`}
-                    disabled={submitting}
-                    onChange={(v) =>
-                      editSection("warehouse", "storage_days", v)
-                    }
-                  />
-                  <p>
-                    Handling, packaging and storage rates are carried from the
-                    existing plan.
-                  </p>
-                </div>
-              </details>
-              <details>
-                <summary>
-                  <Truck size={17} />
-                  <span>
-                    <strong>Delivery</strong>
-                    <small>
-                      {money(
-                        draftProposed.logistics?.freight_cost_per_shipment ?? 0,
-                      )}{" "}
-                      / shipment
-                    </small>
-                  </span>
-                  <ChevronDown size={15} />
-                </summary>
-                <div className="touch-detail-content">
-                  <RangeControl
-                    label="Freight per shipment"
-                    value={
-                      draftProposed.logistics?.freight_cost_per_shipment ?? 0
-                    }
-                    current={
-                      draftBaseline.logistics?.freight_cost_per_shipment ?? 0
-                    }
-                    max={1000}
-                    step={5}
-                    format={money}
-                    disabled={submitting}
-                    onChange={(v) =>
-                      editSection("logistics", "freight_cost_per_shipment", v)
-                    }
-                  />
-                  <RangeControl
-                    label="Units per shipment"
-                    value={draftProposed.logistics?.shipment_lot_size ?? 100}
-                    current={draftBaseline.logistics?.shipment_lot_size}
-                    min={1}
-                    max={1000}
-                    step={1}
-                    disabled={submitting}
-                    onChange={(v) =>
-                      editSection("logistics", "shipment_lot_size", v)
-                    }
-                  />
-                  <p>
-                    Freight is allocated per unit using the shipment lot size in
-                    the costing model.
-                  </p>
-                </div>
-              </details>
-            </div>
-          </section>
+          <WorkflowOverview proposed={root} onEdit={onEditWorkflow} />
           <section className="touch-change-review">
             <div className="touch-panel-title">
               <div>

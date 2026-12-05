@@ -426,7 +426,6 @@
   outline-offset: 2px;
 }
 .touch-range-inline-value input {
-  width: 8ch;
   border: 0;
   outline: 0;
   background: transparent;
@@ -477,24 +476,6 @@
 }
 .touch-range-ends > span:nth-child(2) {
   color: #7f95bf;
-}
-.exact-input {
-  font-size: 12px;
-  color: #99a6bb;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 10px;
-}
-.exact-input > input {
-  width: 80px;
-  background: #fbfcff;
-  border: 1px solid #e1e7f1;
-  border-radius: 4px;
-  padding: 4px 7px;
-  color: #6d82aa;
-  font-size: 12px;
 }
 .touch-input-note {
   display: flex;
@@ -1268,9 +1249,7 @@
 .touch-range-ends,
 .touch-select,
 .touch-detail-content p,
-.touch-operations-grid summary small,
-.exact-input { color: #475569; }
-.exact-input > input { color: #0f172a; }
+.touch-operations-grid summary small { color: #475569; }
 .touch-operations-grid summary > svg { color: #475569; }
 @media (max-width: 640px) {
   .touch-input > .touch-submit-bar--sticky {

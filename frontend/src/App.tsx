@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, ClipboardCheck, Layers3, Menu, RotateCcw, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ClipboardCheck, Layers3, Menu, RotateCcw, Settings2, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import { Badge, Button, Input, Label } from '@/components/ui'
+import { Badge, Button } from '@/components/ui'
 import SubmissionInputFlow, { type CostingRequest } from '@/components/SubmissionInputFlow'
+import WorkflowSettings from '@/components/WorkflowSettings'
 import PipelineAnalysis from '@/components/PipelineAnalysis'
 import FinanceAuditLog from '@/components/FinanceAuditLog'
 import { useWorkspace } from '@/hooks/useWorkspace'
 
 const views = [
   { name: 'Workbench', icon: Layers3 },
+  { name: 'Settings', icon: Settings2 },
   { name: 'Finance Audit Log', icon: ClipboardCheck },
 ] as const
 
@@ -48,6 +50,7 @@ export default function App() {
   function navigate(nextView: View) {
     setView(nextView)
     setDrawerOpen(false)
+    window.scrollTo({ top: 0, behavior: 'instant' })
     if (nextView === 'Finance Audit Log') void workspace.loadAudit()
   }
 
@@ -59,7 +62,6 @@ export default function App() {
   }
 
   function sidebar(prefix: string) {
-    const thresholdId = `${prefix}-threshold`
     const collapsed = prefix === 'desktop' && sidebarCollapsed
     return (
       <div className={`flex min-h-full flex-col gap-6 ${collapsed ? 'items-center p-2' : 'p-4'}`}>
@@ -84,17 +86,6 @@ export default function App() {
           <Badge className="w-fit border-amber-200 bg-amber-50 text-amber-800">Offline demo</Badge>
         )}
         {!collapsed && <div className="mt-auto grid w-full gap-3 border-t border-line pt-4">
-          <div className="grid gap-1.5">
-            <Label htmlFor={thresholdId}>Materiality threshold</Label>
-            <div className="relative">
-              <Input id={thresholdId} type="number" min={0} max={100} step="any" value={threshold}
-                className="pr-9 tabular-nums" onChange={(event) => setThreshold(event.target.value)} />
-              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted">%</span>
-            </div>
-            <input type="range" min={0} max={100} step={1} value={Math.min(100, Math.max(0, Number(threshold) || 0))}
-              aria-label="Materiality threshold slider" className="w-full accent-accent"
-              onChange={(event) => setThreshold(event.target.value)} />
-          </div>
           <Button className="justify-start" variant="ghost" onClick={resetSession}>
             <RotateCcw size={16} aria-hidden="true" /> Reset session
           </Button>
@@ -144,7 +135,7 @@ export default function App() {
                 {workbenchTab === 'configure' ? (
                   <SubmissionInputFlow draft={workspace.draft} scenarios={workspace.cards} loadingScenario={workspace.loadingScenario}
                     onSelect={workspace.selectScenario} onUpdate={workspace.updateDraft}
-                    onImport={workspace.importPair} onRun={submitCosting}
+                    onImport={workspace.importPair} onRun={submitCosting} onEditWorkflow={() => navigate('Settings')}
                     pipelineRunning={workspace.running || Boolean(workspace.submission &&
                       ['QUEUED', 'HARD_PASSED', 'AI_PASSED', 'COSTED', 'INVESTIGATED'].includes(workspace.submission.status))} />
                 ) : (
@@ -154,6 +145,10 @@ export default function App() {
                     onApply={(patches) => { window.scrollTo({ top: 0 }); void workspace.applyAnalysisPatches(patches, threshold) }} />
                 )}
               </>
+            ) : view === 'Settings' ? (
+              <WorkflowSettings draft={workspace.draft} onUpdate={workspace.updateDraft}
+                threshold={threshold} onThresholdChange={setThreshold} disabled={workspace.running}
+                onBack={() => { setWorkbenchTab('configure'); navigate('Workbench') }} />
             ) : (
               <FinanceAuditLog entries={workspace.audit} loading={workspace.auditLoading} error={workspace.auditError}
                 onRefresh={() => void workspace.loadAudit()} />

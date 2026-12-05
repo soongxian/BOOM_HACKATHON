@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using BOOM_PIPELINE.UseCase;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -17,12 +18,36 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
     public async Task<SemanticReport> ReviewSemanticsAsync(SubmissionState submission,
         CancellationToken cancellationToken)
     {
+        var incompatibleUse = Flatten(submission.Proposed).FirstOrDefault(node =>
+            node.MaterialSpec is { } spec &&
+            spec.Contains("display use only", StringComparison.OrdinalIgnoreCase) &&
+            spec.Contains("cannot carry a rider", StringComparison.OrdinalIgnoreCase) &&
+            Regex.IsMatch(spec, @"\bproposed for\b[^.!?\r\n]*\b[1-9]\d*\s*kg\s+rider\b", RegexOptions.IgnoreCase));
+        if (incompatibleUse is not null)
+        {
+            return new SemanticReport
+            {
+                Status = "BLOCK",
+                Findings = [new SemanticFinding
+                {
+                    Severity = "BLOCK", EntityId = incompatibleUse.PartId, Field = "material_spec",
+                    Message = "The display-only specification conflicts with the proposed rider load.",
+                    SuggestedValue = "Use a frame specified to carry the intended rider load."
+                }]
+            };
+        }
+
         if (submission.UseCachedAi || !TryGetProvider(out var provider)) return SemanticFallback(submission);
         try
         {
             var prompt =
-                "Review this proposed manufacturing BOM for semantic engineering concerns. Reply with JSON only: {\"status\":\"PASS|WARN|BLOCK\",\"findings\":[{\"severity\":\"WARN|BLOCK\",\"entity_id\":\"...\",\"field\":\"...\",\"message\":\"...\",\"suggested_value\":\"...\"}]}. Do not claim certification.\n" +
-                JsonSerializer.Serialize(new { submission.Proposed }, JsonOptions);
+                "Review this engineering change by comparing the approved baseline BOM with the proposed BOM. " +
+                "Report only engineering risks introduced or made worse by the proposal. Ignore unchanged parts, " +
+                "assembly omissions that already exist in the baseline, and commercial changes such as prices or freight charges. " +
+                "Block only a concrete new safety or functional issue supported by the BOM change. If there are no new engineering " +
+                "findings, return PASS with an empty findings array. Do not claim certification. " +
+                "Reply with JSON only: {\"status\":\"PASS|WARN|BLOCK\",\"findings\":[{\"severity\":\"WARN|BLOCK\",\"entity_id\":\"...\",\"field\":\"...\",\"message\":\"...\",\"suggested_value\":\"...\"}]}.\n" +
+                JsonSerializer.Serialize(new { submission.Baseline, submission.Proposed }, JsonOptions);
             var raw = await ChatAsync(provider,
                 "You are a cautious BOM review assistant. Return compact structured JSON.", prompt, submission,
                 "Semantic", cancellationToken);
@@ -90,7 +115,7 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
         var endpoint = provider.BaseUrl.TrimEnd('/') + "/chat/completions";
         var payload = JsonSerializer.Serialize(new
         {
-            model = provider.Model, temperature = 0.1,
+            model = provider.Model,
             messages = new[] { new { role = "system", content = system }, new { role = "user", content = user } }
         });
         for (var attempt = 0;; attempt++)

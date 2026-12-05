@@ -2,7 +2,7 @@ import { AlertCircle, CheckCircle2, Circle, CircleMinus, LoaderCircle, ShieldAle
 import { Badge, Button, Card } from '@/components/ui'
 import { stages, stageStates, type StageState } from '@/api/adapter'
 import type { FinanceAction, Status, Submission } from '@/api/client'
-import type { DraftPatch } from '@/utils/analysisPatches'
+import { record, type DraftPatch } from '@/utils/analysisPatches'
 import GuardReportPanel from '@/components/GuardReportPanel'
 import CostBridgeWorkbench from '@/components/CostBridgeWorkbench'
 import AiVariancePanel from '@/components/AiVariancePanel'
@@ -50,8 +50,10 @@ export default function PipelineAnalysis({
   onRandomise: () => void
   onApply: (patches: DraftPatch[]) => void
 }) {
-  const material = submission?.variance && typeof submission.variance === 'object' && 'material' in submission.variance
-    ? Boolean(submission.variance.material) : false
+  const variance = record(submission?.variance)
+  const deltaPct = variance.cost_delta_pct
+  const material = variance.material === true || (submission !== null && typeof deltaPct === 'number' &&
+    Math.abs(deltaPct) >= submission.request.materiality_threshold_pct)
   const offline = connection === 'Offline demo'
   const busy = running || deciding || mutating
 

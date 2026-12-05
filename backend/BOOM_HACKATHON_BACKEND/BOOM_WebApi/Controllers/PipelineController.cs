@@ -12,6 +12,7 @@ namespace BOOM_WebApi.Controllers;
 [Route("api")]
 public sealed class PipelineController(
     PipelineService pipeline,
+    PipelineWakeup wakeup,
     IConfiguration configuration,
     ILogger<PipelineController> logger) : ControllerBase
 {
@@ -123,6 +124,7 @@ public sealed class PipelineController(
 
             var outcome = await pipeline.CreateAsync(request, cancellationToken);
             if (outcome.Kind == "invalid") return BadRequest(new { error = outcome.Message });
+            wakeup.Signal();
             var id = outcome.State!.SubmissionId;
             var wsScheme = string.Equals(Request.Scheme, "https", StringComparison.OrdinalIgnoreCase) ? "wss" : "ws";
             var wsUrl = $"{wsScheme}://{Request.Host}{Request.PathBase}/ws/pipeline/{id:D}";

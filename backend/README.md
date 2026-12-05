@@ -30,7 +30,7 @@ export ConnectionStrings__DbContext='Host=localhost;Database=boom;Username=postg
 
 The initial migration creates the ten tables documented in `instruction/architecture/data/database-schema.md`. Apply migrations before using database-backed routes. One option is to start the host with `Database__ApplyMigrationsOnStartup=true`; migrations are not applied automatically by default.
 
-AI credentials are read from `OPENAI_API_KEY` or `GEMINI_API_KEY`, or the corresponding `OpenAI__ApiKey` / `Gemini__ApiKey` configuration values. OpenAI is preferred if both are present. Configure models, base URLs, timeouts, and mock fallback through the `OpenAI__*` and `Gemini__*` keys. Keep credentials in environment-specific secret storage; do not commit them.
+The API reads the OpenAI model from `OpenAI:MODEL` in `BOOM_WebApi/appsettings.json`, which defaults to `gpt-6.2-sol`. ASP.NET Core accepts `OpenAI__MODEL` as an environment override. The API key uses `OpenAI:API_KEY` in configuration or `OpenAI__API_KEY` as an environment variable. Configure the base URL, timeouts, and mock fallback through the `OpenAI__*` keys.
 
 Without a provider key, the pipeline uses deterministic semantic and investigation fallbacks. Set `use_cached_ai: true` on a JSON submission to explicitly bypass provider calls. Provider failures use deterministic fallback only when that provider's `UseMockFallback` setting is enabled.
 

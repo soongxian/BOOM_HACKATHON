@@ -17,7 +17,7 @@ public sealed class PipelineController(
     ILogger<PipelineController> logger) : ControllerBase
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-        { PropertyNameCaseInsensitive = true };
+    { PropertyNameCaseInsensitive = true };
 
     private const long MaxRequestBytes = 4_200_000;
     private const long MaxCsvFileBytes = 2_000_000;
@@ -25,19 +25,14 @@ public sealed class PipelineController(
     [HttpGet("health")]
     public IActionResult Health()
     {
-        var openAi = !string.IsNullOrWhiteSpace(configuration["OPENAI_API_KEY"] ?? configuration["OpenAI:ApiKey"]);
-        var gemini = !string.IsNullOrWhiteSpace(configuration["GEMINI_API_KEY"] ?? configuration["Gemini:ApiKey"]);
-        var provider = openAi ? "OpenAI" : gemini ? "Gemini" : "none";
-        var model = openAi ? configuration["OpenAI:Model"] ?? "gpt-6.1-terra" :
-            gemini ? configuration["Gemini:Model"] ?? "gemini-2.5-flash" : null;
+        var openAi = !string.IsNullOrWhiteSpace(configuration["OpenAI:API_KEY"]);
         return Ok(new
         {
-            status = "ok", ai_provider = provider, ai_model = model,
-            openai_key_configured = openAi, gemini_key_configured = gemini,
-            mock_fallback_enabled =
-                openAi
-                    ? IsEnabled(configuration["OpenAI:UseMockFallback"])
-                    : gemini && IsEnabled(configuration["Gemini:UseMockFallback"])
+            status = "ok",
+            ai_provider = openAi ? "OpenAI" : "none",
+            ai_model = openAi ? configuration["OpenAI:MODEL"] : null,
+            openai_key_configured = openAi,
+            mock_fallback_enabled = openAi && IsEnabled(configuration["OpenAI:UseMockFallback"])
         });
     }
 
@@ -98,7 +93,7 @@ public sealed class PipelineController(
                 if (baselineFile is null || proposedFile is null || baselineFile.Length == 0 ||
                     proposedFile.Length == 0)
                     return BadRequest(new
-                        { error = "Multipart requests require nonempty baseline and proposed CSV files." });
+                    { error = "Multipart requests require nonempty baseline and proposed CSV files." });
                 if (baselineFile.Length > MaxCsvFileBytes || proposedFile.Length > MaxCsvFileBytes)
                     return BadRequest(new { error = "Each CSV file must be no larger than 2 MB." });
                 await using var baselineStream = baselineFile.OpenReadStream();
@@ -107,7 +102,9 @@ public sealed class PipelineController(
                 {
                     Baseline = await CsvImport.ParseAsync(baselineStream, cancellationToken),
                     Proposed = await CsvImport.ParseAsync(proposedStream, cancellationToken),
-                    SubmittedBy = form["submitted_by"], Title = form["title"], Department = form["department"],
+                    SubmittedBy = form["submitted_by"],
+                    Title = form["title"],
+                    Department = form["department"],
                     ChangeNotes = form["change_notes"],
                     MaterialityThresholdPct = ParseDecimal(form["materiality_threshold_pct"])
                 };
@@ -174,8 +171,12 @@ public sealed class PipelineController(
         var records = await pipeline.GetAuditLogsAsync(cancellationToken);
         return Ok(records.Select(record => new
         {
-            audit_id = record.Id, submission_id = record.SubmissionId, reviewer_name = record.ReviewerName,
-            decision = record.Decision, comment = record.Comment, delta = record.SnapshotDelta,
+            audit_id = record.Id,
+            submission_id = record.SubmissionId,
+            reviewer_name = record.ReviewerName,
+            decision = record.Decision,
+            comment = record.Comment,
+            delta = record.SnapshotDelta,
             decided_at = record.DecidedAt
         }));
     }

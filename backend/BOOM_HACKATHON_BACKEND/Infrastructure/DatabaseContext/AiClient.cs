@@ -37,7 +37,7 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
             };
         }
 
-        if (submission.UseCachedAi || !TryGetProvider(out var provider)) return SemanticFallback(submission);
+        if (submission.UseCachedAi || !TryGetOpenAi(out var openAi)) return SemanticFallback(submission);
         try
         {
             var prompt =
@@ -48,8 +48,8 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
                 "findings, return PASS with an empty findings array. Do not claim certification. " +
                 "Reply with JSON only: {\"status\":\"PASS|WARN|BLOCK\",\"findings\":[{\"severity\":\"WARN|BLOCK\",\"entity_id\":\"...\",\"field\":\"...\",\"message\":\"...\",\"suggested_value\":\"...\"}]}.\n" +
                 JsonSerializer.Serialize(new { submission.Baseline, submission.Proposed }, JsonOptions);
-            var raw = await ChatAsync(provider,
-                "You are a cautious BOM review assistant. Return compact structured JSON.", prompt, submission,
+            var raw = await ChatAsync(openAi,
+                "You are a cautious BOM review assistant. Return compact structured JSON.", prompt,
                 "Semantic", cancellationToken);
             var report = JsonSerializer.Deserialize<SemanticReport>(raw, JsonOptions) ??
                          throw new InvalidDataException("AI semantic response was empty.");
@@ -61,7 +61,7 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
         {
             throw;
         }
-        catch (Exception exception) when (FallbackAllowed(provider))
+        catch (Exception exception) when (FallbackAllowed())
         {
             logger.LogWarning(
                 "Semantic provider response failed; using configured deterministic fallback ({FailureType}).",
@@ -73,7 +73,7 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
     public async Task<InvestigationReport> InvestigateAsync(SubmissionState submission,
         CancellationToken cancellationToken)
     {
-        if (submission.UseCachedAi || !TryGetProvider(out var provider)) return InvestigationFallback(submission);
+        if (submission.UseCachedAi || !TryGetOpenAi(out var openAi)) return InvestigationFallback(submission);
         try
         {
             var prompt =
@@ -81,8 +81,8 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
                 JsonSerializer.Serialize(
                     new { submission.Baseline, submission.Proposed, submission.Cost, submission.ChangeNotes },
                     JsonOptions);
-            var raw = await ChatAsync(provider,
-                "You are a cautious manufacturing cost analyst. Return compact structured JSON.", prompt, submission,
+            var raw = await ChatAsync(openAi,
+                "You are a cautious manufacturing cost analyst. Return compact structured JSON.", prompt,
                 "Investigator", cancellationToken);
             var report = JsonSerializer.Deserialize<InvestigationReport>(raw, JsonOptions) ??
                          throw new InvalidDataException("AI investigation response was empty.");
@@ -96,7 +96,7 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
         {
             throw;
         }
-        catch (Exception exception) when (FallbackAllowed(provider))
+        catch (Exception exception) when (FallbackAllowed())
         {
             logger.LogWarning(
                 "Investigation provider response failed; using configured deterministic fallback ({FailureType}).",
@@ -105,25 +105,27 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
         }
     }
 
-    private async Task<string> ChatAsync(Provider provider, string system, string user, SubmissionState submission,
+    private async Task<string> ChatAsync(OpenAiConnection openAi, string system, string user,
         string stage, CancellationToken cancellationToken)
     {
-        var timeoutSeconds = ConfiguredInteger($"{provider.Name}:{stage}:TimeoutSeconds") ??
-                             ConfiguredInteger($"{provider.Name}:TimeoutSeconds") ?? 30;
+        var timeoutSeconds = ConfiguredInteger($"OpenAI:{stage}:TimeoutSeconds") ??
+                             ConfiguredInteger("OpenAI:TimeoutSeconds") ?? 30;
         if (timeoutSeconds is < 1 or > 120)
             throw new InvalidOperationException("AI provider timeout must be between 1 and 120 seconds.");
-        var endpoint = provider.BaseUrl.TrimEnd('/') + "/chat/completions";
+        if (string.IsNullOrWhiteSpace(openAi.Model))
+            throw new InvalidOperationException("OpenAI:MODEL must be configured.");
+        var endpoint = openAi.BaseUrl.TrimEnd('/') + "/chat/completions";
         var payload = JsonSerializer.Serialize(new
         {
-            model = provider.Model,
+            model = openAi.Model,
             messages = new[] { new { role = "system", content = system }, new { role = "user", content = user } }
         });
-        for (var attempt = 0;; attempt++)
+        for (var attempt = 0; ; attempt++)
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
             using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", provider.ApiKey);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", openAi.ApiKey);
             request.Content = new StringContent(payload, Encoding.UTF8, "application/json");
             using var response =
                 await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
@@ -156,30 +158,22 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
         }
     }
 
-    private bool TryGetProvider(out Provider provider)
+    private bool TryGetOpenAi(out OpenAiConnection openAi)
     {
-        var openAiKey = configuration["OPENAI_API_KEY"] ?? configuration["OpenAI:ApiKey"];
-        var geminiKey = configuration["GEMINI_API_KEY"] ?? configuration["Gemini:ApiKey"];
-        var name = !string.IsNullOrWhiteSpace(openAiKey) ? "OpenAI" :
-            !string.IsNullOrWhiteSpace(geminiKey) ? "Gemini" : string.Empty;
-        var key = name == "OpenAI" ? openAiKey : geminiKey;
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(key))
+        var key = configuration["OpenAI:API_KEY"];
+        if (string.IsNullOrWhiteSpace(key))
         {
-            provider = default!;
+            openAi = default!;
             return false;
         }
 
-        var defaultUrl = name == "OpenAI"
-            ? "https://api.openai.com/v1"
-            : "https://generativelanguage.googleapis.com/v1beta/openai";
-        var defaultModel = name == "OpenAI" ? "gpt-6.1-terra" : "gemini-2.5-flash";
-        provider = new Provider(name, key, configuration[$"{name}:BaseUrl"] ?? defaultUrl,
-            configuration[$"{name}:Model"] ?? defaultModel);
+        openAi = new OpenAiConnection(key, configuration["OpenAI:BaseUrl"] ?? "https://api.openai.com/v1",
+            configuration["OpenAI:MODEL"]);
         return true;
     }
 
-    private bool FallbackAllowed(Provider provider) =>
-        bool.TryParse(configuration[$"{provider.Name}:UseMockFallback"], out var enabled) && enabled;
+    private bool FallbackAllowed() =>
+        bool.TryParse(configuration["OpenAI:UseMockFallback"], out var enabled) && enabled;
 
     private int? ConfiguredInteger(string key) => int.TryParse(configuration[key], out var value) ? value : null;
 
@@ -187,19 +181,21 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
     {
         var findings = new List<SemanticFinding>();
         foreach (var node in Flatten(submission.Proposed))
-        foreach (var operation in node.RoutingSteps ?? [])
-        {
-            if ((operation.OpName?.Contains("automated", StringComparison.OrdinalIgnoreCase) ?? false) &&
-                ((operation.RunTimeMin is > 0 and < 0.2m) || (operation.MachineTimeMin is > 0 and < 0.2m)))
+            foreach (var operation in node.RoutingSteps ?? [])
             {
-                findings.Add(new SemanticFinding
+                if ((operation.OpName?.Contains("automated", StringComparison.OrdinalIgnoreCase) ?? false) &&
+                    ((operation.RunTimeMin is > 0 and < 0.2m) || (operation.MachineTimeMin is > 0 and < 0.2m)))
                 {
-                    Severity = "BLOCK", EntityId = node.PartId, Field = "routing_steps",
-                    Message = "Automated operation has an unusually short positive duration.",
-                    SuggestedValue = "Review the engineering standard."
-                });
+                    findings.Add(new SemanticFinding
+                    {
+                        Severity = "BLOCK",
+                        EntityId = node.PartId,
+                        Field = "routing_steps",
+                        Message = "Automated operation has an unusually short positive duration.",
+                        SuggestedValue = "Review the engineering standard."
+                    });
+                }
             }
-        }
 
         foreach (var node in Flatten(submission.Proposed))
         {
@@ -209,7 +205,9 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
                  materialDescription.Contains("thermal", StringComparison.OrdinalIgnoreCase)))
                 findings.Add(new SemanticFinding
                 {
-                    Severity = "WARN", EntityId = node.PartId, Field = "material_spec",
+                    Severity = "WARN",
+                    EntityId = node.PartId,
+                    Field = "material_spec",
                     Message = "Soft material description appears in a structural or thermal context.",
                     SuggestedValue = "Confirm the specified material properties."
                 });
@@ -286,5 +284,5 @@ public sealed class AiClient(HttpClient httpClient, IConfiguration configuration
         return trimmed;
     }
 
-    private sealed record Provider(string Name, string ApiKey, string BaseUrl, string Model);
+    private sealed record OpenAiConnection(string ApiKey, string BaseUrl, string? Model);
 }

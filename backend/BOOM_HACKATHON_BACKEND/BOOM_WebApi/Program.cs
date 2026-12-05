@@ -5,6 +5,7 @@ using BOOM_WebApi;
 using DatabaseContext;
 using Microsoft.EntityFrameworkCore;
 
+EnvironmentFile.Load(AppContext.BaseDirectory);
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();

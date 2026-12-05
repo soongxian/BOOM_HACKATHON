@@ -1,3 +1,4 @@
+import { finishColor } from "@/legacyBoom/materialFinish"
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { ArrowRight, Check, ChevronDown, Layers, LoaderCircle, RotateCcw, Settings2, Sparkles, Truck, Warehouse } from 'lucide-react'
 import { computeCostRollup } from '@/legacyBoom/mock/costing/engine.js'
@@ -105,7 +106,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
   const draftProposed = useMemo(() => toOriginalBom(root) as OriginalBom, [root])
   const activeScenarioId = draft?.scenarioId
   const loadingScenarios = loadingScenario
-  const scenarios = useMemo(() => cards.map((card) => ({ ...card, scenario_id: card.id, short_label: card.title, baseline: toOriginalBom(card.baseline) as OriginalBom })), [cards])
+  const scenarios = useMemo(() => cards.filter((card) => card.id !== 'bicycle-data-check').map((card) => ({ ...card, scenario_id: card.id, short_label: card.title, baseline: toOriginalBom(card.baseline) as OriginalBom })), [cards])
   const draftMeta = { title: root.part_name }
   const onSelectScenario = (scenario: { scenario_id: string }) => {
     const card = cards.find((card) => card.id === scenario.scenario_id)
@@ -180,6 +181,22 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
       return null;
     }
   }, [draftBaseline, draftProposed]);
+  function demoPrice(spec: string) {
+    const base = approved?.node
+    if (!base || base.unit_price == null) return undefined
+    if (spec === base.material_spec) return base.unit_price
+    const alternatives = materialChoices(base, base).filter((name) => name !== base.material_spec)
+    const index = alternatives.indexOf(spec)
+    if (index < 0) return undefined
+    const premium = /carbon fibre/i.test(spec) ? 0.8 : (index + 1) * 0.15
+    return Math.round(base.unit_price * (1 + premium) * 100) / 100
+  }
+  function selectMaterial(spec: string) {
+    if (!part || part.node.material_spec === spec) return
+    const next = patchProduct(draftProposed, part.path, "material_spec", spec)
+    const price = demoPrice(spec)
+    onChangeProposed(price === undefined ? next : patchProduct(next, part.path, "unit_price", price))
+  }
   function edit(field: string, value: string | number) {
     if (part)
       onChangeProposed?.(patchProduct(draftProposed, part.path, field, value));
@@ -318,7 +335,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                     aria-label={`${part.node.part_name} material`}
                   >
                     {materialChoices(part.node, approved?.node).map(
-                      (spec, i) => (
+                      (spec) => (
                         <button
                           type="button"
                           disabled={submitting}
@@ -327,15 +344,15 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                           className={
                             part.node.material_spec === spec ? "selected" : ""
                           }
-                          onClick={() => edit("material_spec", spec)}
+                          onClick={() => selectMaterial(spec)}
                         >
-                          <span className={`material-swatch swatch-${i % 4}`} />
+                          <span className="material-swatch" aria-hidden="true" style={{ background: "linear-gradient(135deg, " + finishColor(spec) + " 36%, color-mix(in srgb, " + finishColor(spec) + " 67%, #172725))" }} />
                           <span>
                             <strong>{spec}</strong>
                             <small>
                               {spec === approved?.node.material_spec
                                 ? "Current specification"
-                                : "Alternative · confirm suitability"}
+                                : demoPrice(spec) !== undefined ? "Price " + money(demoPrice(spec)!) : "Enter supplier price"}
                             </small>
                           </span>
                           {part.node.material_spec === spec && (
@@ -345,23 +362,6 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                       ),
                     )}
                   </div>
-                  <details className="touch-custom-material">
-                    <summary>Use another material specification</summary>
-                    <label>
-                      Supplier material description
-                      <input
-                        aria-label="Custom material specification"
-                        type="text"
-                        key={part.node.part_id + part.node.material_spec}
-                        defaultValue={part.node.material_spec || ""}
-                        disabled={submitting}
-                        onBlur={(e) => {
-                          if (e.target.value.trim())
-                            edit("material_spec", e.target.value.trim());
-                        }}
-                      />
-                    </label>
-                  </details>
                   <RangeControl
                     label={`Supplier price per ${unitName(part.node.uom)}`}
                     value={part.node.unit_price ?? 0}
@@ -373,9 +373,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                     onChange={(v) => edit("unit_price", v)}
                   />
                   <p className="touch-input-note">
-                    <Sparkles size={15} /> You enter the quote. AI checks the
-                    engineering context after submission. Changing material does
-                    not invent a new price or production time.
+                    <Sparkles size={15} /> You can enter a supplier quote below the slider.
                   </p>
                 </>
               ) : (

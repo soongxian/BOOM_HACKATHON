@@ -33,25 +33,25 @@ function scenario(info: ScenarioInfo, change?: (draft: BomNode) => void) {
 
 export const scenarios = [
   scenario({
-    id: 'bicycle-data-check', title: 'Data check issue', stage: 'Step 1 · Data checks',
+    id: 'bicycle-data-check', title: 'Data check issue', stage: 'Scenario 1 · Data checks',
     purpose: 'Invalid bearing quantity', outcome: 'Expected block', tone: 'red',
   }, (draft) => { part(draft, 'BIKE-BEARING').qty_per = -2 }),
   scenario({
-    id: 'bicycle-engineering-check', title: 'Engineering safety issue', stage: 'Step 2 · AI engineering',
+    id: 'bicycle-engineering-check', title: 'Engineering safety issue', stage: 'Scenario 1 · AI engineering',
     purpose: 'Unsafe cardboard frame', outcome: 'Expected safety flag', tone: 'red',
   }, (draft) => {
     part(draft, 'BIKE-FRAME').material_spec =
       'Non-structural cardboard. Display use only. Cannot carry a rider. Proposed for a 100kg rider.'
   }),
   scenario({
-    id: 'bicycle-cost-review', title: 'Hidden cost increase', stage: 'Step 3 · Full cost',
+    id: 'bicycle-cost-review', title: 'Hidden cost increase', stage: 'Scenario 2 · Full cost',
     purpose: 'Cheaper frame, more labour', outcome: 'Reveal hidden costs', tone: 'amber',
   }, (draft) => {
     part(draft, 'BIKE-FRAME').unit_price = 50
     draft.routing_steps[0].labour_minutes = 60
   }),
   scenario({
-    id: 'bicycle-investigation', title: 'Freight cost spike', stage: 'Step 4 · AI investigation',
+    id: 'bicycle-investigation', title: 'Freight cost spike', stage: 'Scenario 3 · AI investigation',
     purpose: 'Explain a freight cost spike', outcome: 'Investigate increase', tone: 'amber',
   }, (draft) => {
     if (!draft.logistics) throw new Error('Missing bicycle logistics')

@@ -109,3 +109,12 @@ instruction/architecture/runtime/costing-and-enrichment.md
 instruction/architecture/runtime/hard-guard-rules.md
 instruction/architecture/runtime/pipeline-and-integrations.md
 >>>>>>> 53f7d886d3a2f59e1ba78bd8ae2dea80da56ceb3
+architecture/controllers-and-layers.md
+architecture/layers-and-dependencies.md
+architecture/README.md
+architecture/api/controllers.md
+architecture/api/scenarios-and-tests.md
+architecture/data/database-schema.md
+architecture/runtime/costing-and-enrichment.md
+architecture/runtime/hard-guard-rules.md
+architecture/runtime/pipeline-and-integrations.md

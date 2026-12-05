@@ -1,3 +1,4 @@
+import scenarioCatalog from '../backend/BOOM_HACKATHON_BACKEND/BOOM_WebApi/Data/scenarios.json'
 import { fileURLToPath, URL } from 'node:url'
 import process from 'node:process'
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
@@ -28,6 +29,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    define: { __BICYCLE_MATERIAL_PRICES__: JSON.stringify(scenarioCatalog.find(s => s.scenario_id === 'bicycle-custom')?.material_prices ?? {}) },
     plugins: [react(), tailwindcss()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: { proxy },

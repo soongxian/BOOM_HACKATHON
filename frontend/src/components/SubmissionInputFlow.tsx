@@ -11,6 +11,8 @@ import { api } from '@/api/client'
 import { Badge } from '@/components/ui'
 import type { Scenario, createScenarioDraft } from '@/mock/data/scenarios'
 
+declare const __BICYCLE_MATERIAL_PRICES__: Record<string, Record<string, number>>
+
 export type CostingRequest = { baseline: BomNode; proposed: BomNode; scenarioId: string; aiInstructions: string }
 type Props = {
   draft: ReturnType<typeof createScenarioDraft> | null
@@ -185,11 +187,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
     const base = approved?.node
     if (!base || base.unit_price == null) return undefined
     if (spec === base.material_spec) return base.unit_price
-    const alternatives = materialChoices(base, base).filter((name) => name !== base.material_spec)
-    const index = alternatives.indexOf(spec)
-    if (index < 0) return undefined
-    const premium = /carbon fibre/i.test(spec) ? 0.8 : (index + 1) * 0.15
-    return Math.round(base.unit_price * (1 + premium) * 100) / 100
+    return __BICYCLE_MATERIAL_PRICES__[base.part_id]?.[spec]
   }
   function selectMaterial(spec: string) {
     if (!part || part.node.material_spec === spec) return
@@ -372,9 +370,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                     disabled={submitting}
                     onChange={(v) => edit("unit_price", v)}
                   />
-                  <p className="touch-input-note">
-                    <Sparkles size={15} /> You can enter a supplier quote below the slider.
-                  </p>
+
                 </>
               ) : (
                 <p className="touch-empty">

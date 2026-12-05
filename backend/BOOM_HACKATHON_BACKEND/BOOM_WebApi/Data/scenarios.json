@@ -2751,6 +2751,55 @@
   },
   {
     "scenario_id": "bicycle-custom",
+    "material_prices": {
+      "BIKE-FRAME": {
+        "Aluminium alloy bicycle frame": 63.25,
+        "Carbon fibre bicycle frame": 99
+      },
+      "BIKE-RIM": {
+        "Carbon fibre rim": 10.8
+      },
+      "BIKE-TYRE": {
+        "Tan-wall rubber tyre": 6.9
+      },
+      "BIKE-SPOKE": {
+        "Black steel spoke": 0.17
+      },
+      "BIKE-AXLE": {
+        "Titanium axle": 2.3
+      },
+      "BIKE-BEARING": {
+        "Ceramic cartridge bearing": 0.69
+      },
+      "BIKE-BRAKES": {
+        "Mechanical disc brakes": 17.25
+      },
+      "BIKE-SEAT": {
+        "Gel padded saddle with synthetic leather cover": 11.5
+      },
+      "BIKE-GEARS": {
+        "9-speed black steel cassette": 20.7,
+        "11-speed titanium cassette": 23.4
+      },
+      "BIKE-CHAIN": {
+        "Gold titanium-nitride coated chain": 9.2
+      },
+      "BIKE-BAR": {
+        "Black steel riser bar": 16.1
+      },
+      "BIKE-GRIPS": {
+        "Natural cork grips": 4.6
+      },
+      "BIKE-FORK": {
+        "Brushed aluminium fork": 27.6
+      },
+      "BIKE-CRANK": {
+        "Black steel crankset": 19.55
+      },
+      "BIKE-PEDALS": {
+        "Aluminium platform pedals": 10.35
+      }
+    },
     "short_label": "Customize your bicycle",
     "title": "Customize your bicycle",
     "summary": "Start from the approved bicycle. Choose your own materials, quotes and manufacturing settings.",

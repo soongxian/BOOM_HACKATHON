@@ -1,17 +1,15 @@
 import { useState } from 'react'
-import { ClipboardCheck, FlaskConical, Layers3, Menu, RotateCcw, X } from 'lucide-react'
+import { ClipboardCheck, Layers3, Menu, RotateCcw, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { Badge, Button, Input, Label } from '@/components/ui'
 import SubmissionInputFlow, { type CostingRequest } from '@/components/SubmissionInputFlow'
 import PipelineAnalysis from '@/components/PipelineAnalysis'
 import FinanceAuditLog from '@/components/FinanceAuditLog'
-import VerificationSuiteView from '@/components/VerificationSuiteView'
 import { useWorkspace } from '@/hooks/useWorkspace'
 
 const views = [
   { name: 'Workbench', icon: Layers3 },
   { name: 'Finance Audit Log', icon: ClipboardCheck },
-  { name: 'Verification Suite', icon: FlaskConical },
 ] as const
 
 type View = (typeof views)[number]['name']
@@ -83,9 +81,6 @@ export default function App() {
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted">%</span>
             </div>
           </div>
-          <Button className="justify-start" onClick={() => navigate('Verification Suite')}>
-            <FlaskConical size={16} aria-hidden="true" /> Open verification
-          </Button>
           <Button className="justify-start" variant="ghost" onClick={resetSession}>
             <RotateCcw size={16} aria-hidden="true" /> Reset session
           </Button>
@@ -153,10 +148,10 @@ export default function App() {
                     onApply={(patches) => { window.scrollTo({ top: 0 }); void workspace.applyAnalysisPatches(patches, threshold) }} />
                 )}
               </>
-            ) : view === 'Finance Audit Log' ? (
+            ) : (
               <FinanceAuditLog entries={workspace.audit} loading={workspace.auditLoading} error={workspace.auditError}
                 onRefresh={() => void workspace.loadAudit()} />
-            ) : <VerificationSuiteView />}
+            )}
           </main>
         </div>
       </div>

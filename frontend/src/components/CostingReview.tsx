@@ -64,7 +64,7 @@ export function SubmitBar({ approved, proposed, onRun, submitting }: {
         {proposed === null && <p className="mt-1 text-xs text-red-700">The draft contains invalid costing inputs.</p>}
         <p className="mt-2 text-sm text-product">Includes the current manufacturing plan. Final validation and AI findings follow submission.</p>
       </div>
-      <Button variant="primary" onClick={onRun} disabled={submitting}>
+      <Button variant="primary" className="w-full sm:w-auto" onClick={onRun} disabled={submitting}>
         <Sparkles size={16} aria-hidden="true" />{submitting ? 'Submitting…' : 'Run Costing'}<ArrowRight size={16} aria-hidden="true" />
       </Button>
     </Card>

@@ -3,6 +3,7 @@ import { Check, Layers } from 'lucide-react'
 import { Input, Label } from '@/components/ui'
 import { materialColor } from '@/components/ProductScene'
 import { NumberField, usd } from '@/components/NumberField'
+import Disclosure from '@/components/Disclosure'
 import type { BomNode } from '@/mock/data/everydayProducts'
 
 const frameMaterials = [
@@ -30,18 +31,18 @@ const alternatives: Record<string, string[]> = {
 
 export default function PartEditor({ part, approved, scenarioMaterial, onChange }: {
   part: BomNode
-  approved: BomNode
+  approved?: BomNode
   scenarioMaterial?: string
   onChange: (change: Pick<Partial<BomNode>, 'material_spec' | 'unit_price'>) => void
 }) {
   const id = useId()
   const price = part.unit_price ?? 0
-  const reference = approved.unit_price ?? 0
+  const reference = approved?.unit_price ?? 0
   const max = Math.max(reference * 2, 5, price)
   const options = new Map<string, string>(part.part_id === 'BIKE-FRAME'
     ? frameMaterials.map(([name, helper]) => [name, helper])
     : (alternatives[part.part_id] ?? []).map((name) => [name, 'Illustrative supplier option']))
-  if (approved.material_spec && !options.has(approved.material_spec)) options.set(approved.material_spec, 'Approved specification')
+  if (approved?.material_spec && !options.has(approved.material_spec)) options.set(approved.material_spec, 'Approved specification')
   if (scenarioMaterial && !options.has(scenarioMaterial)) options.set(scenarioMaterial, 'Scenario specification')
   if (part.material_spec && !options.has(part.material_spec)) options.set(part.material_spec, 'Draft specification')
 
@@ -56,7 +57,7 @@ export default function PartEditor({ part, approved, scenarioMaterial, onChange 
       </div>
       <fieldset className="min-w-0">
         <legend className="font-semibold">Choose the material</legend>
-        <p className="mt-1 text-xs text-product">Current: {approved.material_spec || 'Unspecified'}</p>
+        <p className="mt-1 text-xs text-product">Current: {approved?.material_spec || (approved ? 'Unspecified' : 'No approved part')}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {[...options].map(([name, helper]) => (
             <button key={name} type="button" aria-pressed={part.material_spec === name}
@@ -69,8 +70,7 @@ export default function PartEditor({ part, approved, scenarioMaterial, onChange 
           ))}
         </div>
       </fieldset>
-      <details className="rounded-lg border border-line p-3">
-        <summary className="cursor-pointer text-sm font-medium">Use another material specification</summary>
+      <Disclosure label="Use another material specification" className="rounded-lg border border-line p-3">
         <div className="mt-3 grid gap-1">
           <Label htmlFor={id + '-material'}>Supplier material description</Label>
           <Input key={part.material_spec} id={id + '-material'} defaultValue={part.material_spec}
@@ -81,13 +81,13 @@ export default function PartEditor({ part, approved, scenarioMaterial, onChange 
               if (material_spec !== part.material_spec) onChange({ material_spec })
             }} />
         </div>
-      </details>
+      </Disclosure>
       <div className="space-y-2 border-t border-line pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label htmlFor={id + '-slider'}>Supplier price per piece</Label>
           <output htmlFor={id + '-slider'} className="money text-sm">{usd.format(price)}</output>
         </div>
-        <p className="text-xs text-product">Approved: <span className="money">{usd.format(reference)}</span></p>
+        <p className="text-xs text-product">Approved: <span className="money">{approved ? usd.format(reference) : '—'}</span></p>
         <input id={id + '-slider'} type="range" min={0} max={max} step={0.05} value={price}
           aria-valuetext={usd.format(price)} className="w-full accent-accent"
           onChange={(event) => onChange({ unit_price: event.target.valueAsNumber })} />

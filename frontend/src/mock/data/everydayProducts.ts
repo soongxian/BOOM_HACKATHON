@@ -15,7 +15,7 @@ export type BomNode = {
   part_name: string
   revision: string
   type: 'BUY' | 'MAKE'
-  uom: 'PCS'
+  uom: string
   qty_per: number
   scrap_rate: number
   unit_price: number | null
@@ -96,4 +96,5 @@ export const bicycle: BomNode = {
     shipment_lot_size: 100, duty_rate: 0, insurance_per_unit: 0.10,
   },
 }
+
 

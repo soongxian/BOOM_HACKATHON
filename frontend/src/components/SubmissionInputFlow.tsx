@@ -4,6 +4,8 @@ import { Badge, Label } from '@/components/ui'
 import { ChangeReview, SubmitBar } from '@/components/CostingReview'
 import { DraftImports } from '@/components/DraftImports'
 import IndustrialFlowCanvas from '@/components/IndustrialFlowCanvas'
+import ErpImportModal from '@/components/ErpImportModal'
+import Disclosure from '@/components/Disclosure'
 import { reviewChanges } from '@/utils/changeReview'
 import { estimateCost } from '@/mock/costing/engine'
 import BomBreakdown, { flattenBom } from '@/components/BomBreakdown'
@@ -34,20 +36,24 @@ type Props = {
   loadingScenario: boolean
   onSelect: (scenario: Scenario) => void
   onUpdate: (update: (root: BomNode) => BomNode) => void
+  onImport: (baseline: BomNode, proposed: BomNode) => void
+  pipelineRunning: boolean
   onRun: (request: CostingRequest) => Promise<void>
 }
 
-export default function SubmissionInputFlow({ draft, scenarios, loadingScenario, onSelect, onUpdate, onRun }: Props) {
+export default function SubmissionInputFlow({ draft, scenarios, loadingScenario, onSelect, onUpdate, onImport, onRun, pipelineRunning }: Props) {
   const [selectedId, setSelectedId] = useState('BIKE-FRAME')
   const [aiInstructions, setAiInstructions] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const root = draft?.proposed ?? bicycle
   const baseline = draft?.baseline ?? bicycle
-  const part = flattenBom(root).find((node) => node.part_id === selectedId)
-  const approved = flattenBom(baseline).find((node) => node.part_id === selectedId)
+  const parts = flattenBom(root).filter((node) => node.type === 'BUY')
+  const part = parts.find((node) => node.part_id === selectedId) ?? parts[0]
+  const activeId = part?.part_id ?? ''
+  const approved = flattenBom(baseline).find((node) => node.part_id === activeId)
   const scenario = scenarios.find(({ id }) => id === draft?.scenarioId)
-  const scenarioMaterial = scenario && flattenBom(scenario.proposed).find((node) => node.part_id === selectedId)?.material_spec
+  const scenarioMaterial = scenario && flattenBom(scenario.proposed).find((node) => node.part_id === activeId)?.material_spec
   const changes = reviewChanges(baseline, root)
 
   async function runCosting() {
@@ -74,7 +80,9 @@ export default function SubmissionInputFlow({ draft, scenarios, loadingScenario,
         <div>
           <p className="text-xs font-semibold tracking-wide text-accent">CONFIGURE A CHANGE · SEE THE WHOLE IMPACT</p>
           <h1 id="configure-heading" className="mt-2 text-2xl font-bold sm:text-3xl">A small change. What happens next?</h1>
-          <p className="mt-2 text-sm text-muted">Pick a bicycle scenario, click a part, and try a new material or supplier price.</p>
+          <p className="mt-2 text-sm text-muted">{draft?.scenarioId === 'erp-import'
+            ? 'Select a purchased part in the BOM to change its material or supplier price.'
+            : 'Pick a bicycle scenario, click a part, and try a new material or supplier price.'}</p>
         </div>
         <Badge>Example products · illustrative costs in USD</Badge>
       </div>
@@ -108,26 +116,24 @@ export default function SubmissionInputFlow({ draft, scenarios, loadingScenario,
       </p>
       <div className="grid items-start gap-[21px] lg:grid-cols-2">
         <div className="grid min-w-0 gap-4">
-          <ProductScene root={root} selectedId={selectedId} onSelect={setSelectedId} />
-          <BomBreakdown root={root} selectedId={selectedId} onSelect={setSelectedId} />
+          {root.part_id === 'BICYCLE' && <ProductScene root={root} selectedId={activeId} onSelect={setSelectedId} />}
+          <BomBreakdown root={root} selectedId={activeId} onSelect={setSelectedId} />
         </div>
-        {part && approved && (
-          <PartEditor key={selectedId + ':' + (draft?.scenarioId ?? 'bicycle-custom')} part={part} approved={approved} scenarioMaterial={scenarioMaterial}
+        {part && (
+          <PartEditor key={activeId + ':' + (draft?.scenarioId ?? 'bicycle-custom')} part={part} approved={approved} scenarioMaterial={scenarioMaterial}
             onChange={(change) => onUpdate((current) =>
-              updatePart(current, selectedId, (node) => ({ ...node, ...change })))} />
+              updatePart(current, activeId, (node) => ({ ...node, ...change })))} />
         )}
       </div>
       <ManufacturingSettings root={root} baseline={baseline} onUpdate={onUpdate} />
       <ChangeReview changes={changes} onUpdate={onUpdate}
         onRestore={() => onUpdate((current) => ({ ...structuredClone(baseline), revision: current.revision }))} />
-      <details className="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-6">
-        <summary className="cursor-pointer font-heading font-semibold focus-visible:outline-2 focus-visible:outline-accent">
-          Engineering editor &amp; imports
-        </summary>
+      <Disclosure label="Engineering editor & imports" className="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-6">
         <p className="mt-1 mb-4 text-sm text-product">Full flow canvas, technical fields, JSON / CSV and AI instructions.</p>
         <div className="grid min-w-0 gap-4">
           <IndustrialFlowCanvas root={root} baseline={baseline} changes={changes}
-            onUpdate={onUpdate} onRun={runCosting} submitting={submitting} />
+            onUpdate={onUpdate} onRun={runCosting} submitting={submitting} running={pipelineRunning} />
+          <div><ErpImportModal onImport={onImport} /></div>
           <DraftImports root={root} onUpdate={onUpdate} />
           <div className="grid gap-2">
             <Label htmlFor="costing-ai-instructions">AI instructions</Label>
@@ -136,7 +142,7 @@ export default function SubmissionInputFlow({ draft, scenarios, loadingScenario,
               className="min-h-20 w-full rounded-lg border border-line p-3 text-sm" />
           </div>
         </div>
-      </details>
+      </Disclosure>
       <SubmitBar approved={estimateCost(baseline)} proposed={estimateCost(root)} onRun={runCosting} submitting={submitting} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </section>

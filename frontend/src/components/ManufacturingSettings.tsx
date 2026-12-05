@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { flattenBom } from '@/components/BomBreakdown'
 import { Input, Label } from '@/components/ui'
 import { NumberField } from '@/components/NumberField'
+import Disclosure from '@/components/Disclosure'
 import type { BomNode } from '@/mock/data/everydayProducts'
 import { updateOperation, updatePart } from '@/utils/productInteraction'
 
@@ -98,8 +99,7 @@ export default function ManufacturingSettings({ root, baseline, onUpdate }: {
         <h2 id={id + '-heading'} className="mt-1 text-xl font-bold">Production, storage &amp; delivery</h2>
         <p className="mt-1 text-sm text-product">Existing settings are prefilled. Open only what you need to change.</p>
       </div>
-      <details className="rounded-lg border border-line bg-[#F8FBFA] p-3">
-        <summary className="cursor-pointer text-sm font-semibold">Production / labour</summary>
+      <Disclosure label="Production / labour" className="rounded-lg border border-line bg-[#F8FBFA] p-3">
         {active && (
           <div className="mt-3 grid gap-3">
             <Label htmlFor={id + '-operation'}>Operation</Label>
@@ -119,9 +119,8 @@ export default function ManufacturingSettings({ root, baseline, onUpdate }: {
             </div>
           </div>
         )}
-      </details>
-      <details className="rounded-lg border border-line bg-[#F8FBFA] p-3">
-        <summary className="cursor-pointer text-sm font-semibold">Warehouse</summary>
+      </Disclosure>
+      <Disclosure label="Warehouse" className="rounded-lg border border-line bg-[#F8FBFA] p-3">
         {warehouse && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <TextSetting label="Storage type" value={warehouse.type} approved={baseline.warehouse?.type}
@@ -132,9 +131,8 @@ export default function ManufacturingSettings({ root, baseline, onUpdate }: {
             ))}
           </div>
         )}
-      </details>
-      <details className="rounded-lg border border-line bg-[#F8FBFA] p-3">
-        <summary className="cursor-pointer text-sm font-semibold">Delivery</summary>
+      </Disclosure>
+      <Disclosure label="Delivery" className="rounded-lg border border-line bg-[#F8FBFA] p-3">
         {logistics && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <TextSetting label="Freight mode" value={logistics.mode} approved={baseline.logistics?.mode}
@@ -148,7 +146,7 @@ export default function ManufacturingSettings({ root, baseline, onUpdate }: {
             ))}
           </div>
         )}
-      </details>
+      </Disclosure>
     </section>
   )
 }

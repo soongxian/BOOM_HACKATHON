@@ -1,5 +1,9 @@
 import type { BomNode, RoutingStep } from '../mock/data/everydayProducts'
 
+export function flattenBom(node: BomNode): BomNode[] {
+  return [node, ...node.children.flatMap(flattenBom)]
+}
+
 export function updatePart(root: BomNode, id: string, update: (node: BomNode) => BomNode): BomNode {
   if (root.part_id === id) return update(root)
   const children = root.children.map((child) => updatePart(child, id, update))

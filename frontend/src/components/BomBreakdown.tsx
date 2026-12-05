@@ -1,9 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { BomNode } from '@/mock/data/everydayProducts'
-
-export function flattenBom(node: BomNode): BomNode[] {
-  return [node, ...node.children.flatMap(flattenBom)]
-}
+import { flattenBom } from '@/utils/productInteraction'
+export { flattenBom } from '@/utils/productInteraction'
 
 type Props = {
   root: BomNode
@@ -13,6 +11,7 @@ type Props = {
 
 function BomRow({ root, selectedId, onSelect }: Props) {
   const branch = useRef<HTMLDetailsElement>(null)
+  const [expanded, setExpanded] = useState(true)
   useEffect(() => {
     const details = branch.current
     if (details && root.children.some((child) => flattenBom(child).some((node) => node.part_id === selectedId))) {
@@ -25,8 +24,8 @@ function BomRow({ root, selectedId, onSelect }: Props) {
   return (
     <li className="min-w-0">
       {root.children.length ? (
-        <details ref={branch} open>
-          <summary className="cursor-pointer rounded-md px-2 py-2 font-medium focus-visible:outline-2 focus-visible:outline-[#315C53]">
+        <details ref={branch} open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
+          <summary aria-expanded={expanded} className="cursor-pointer rounded-md px-2 py-2 font-medium focus-visible:outline-2 focus-visible:outline-[#315C53]">
             <span className="ml-1">{root.part_name}</span>
             <span className="ml-2">{quantity}</span>
           </summary>

@@ -25,7 +25,10 @@ export function Card({ className = '', ...props }: ComponentPropsWithRef<'sectio
 }
 
 export function Badge({ className = '', ...props }: ComponentPropsWithRef<'span'>) {
-  return <span className={`inline-flex rounded-full border border-line bg-frame px-2.5 py-0.5 text-xs font-medium ${className}`} {...props} />
+  const background = className.split(' ').some((token) => token.startsWith('bg-')) ? '' : 'bg-frame'
+  const borderColor = className.split(' ').some((token) => token.startsWith('border-')) ? '' : 'border-line'
+  const radius = className.split(' ').some((token) => token.startsWith('rounded-')) ? '' : 'rounded-full'
+  return <span className={`inline-flex border px-2.5 py-0.5 text-xs font-medium ${radius} ${borderColor} ${background} ${className}`} {...props} />
 }
 
 export function Input({ className = '', ...props }: ComponentPropsWithRef<'input'>) {

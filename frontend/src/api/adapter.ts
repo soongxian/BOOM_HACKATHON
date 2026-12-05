@@ -1,5 +1,5 @@
 import type { CostingRequest } from '@/components/SubmissionInputFlow'
-import type { Status, Submission, SubmissionRequest } from './client'
+import { normalizeSubmission, type Status, type Submission, type SubmissionRequest } from './client'
 
 export function submissionRequest(input: CostingRequest, threshold: string, cached: boolean): SubmissionRequest {
   const value = Number(threshold)
@@ -30,7 +30,35 @@ export function isTerminal(status: Status) {
 
 export function snapshot(value: unknown, id: string): Submission | undefined {
   if (!value || typeof value !== 'object') return undefined
-  const state = value as Submission
+  const raw = value as Submission & {
+    baseline?: SubmissionRequest['baseline']
+    proposed?: SubmissionRequest['proposed']
+    submitted_by?: string
+    title?: string
+    department?: string
+    change_notes?: string
+    materiality_threshold_pct?: number
+    use_cached_ai?: boolean
+    semantic_report?: unknown
+    cost?: unknown
+    investigation_report?: unknown
+  }
+  const state = normalizeSubmission({
+    ...raw,
+    request: raw.request ?? {
+      baseline: raw.baseline,
+      proposed: raw.proposed,
+      submitted_by: raw.submitted_by ?? '',
+      title: raw.title ?? '',
+      department: raw.department ?? '',
+      change_notes: raw.change_notes ?? '',
+      materiality_threshold_pct: raw.materiality_threshold_pct ?? 5,
+      use_cached_ai: raw.use_cached_ai ?? false,
+    },
+    ai_semantic_result: raw.ai_semantic_result ?? raw.semantic_report,
+    variance: raw.variance ?? raw.cost,
+    ai_variance_report: raw.ai_variance_report ?? raw.investigation_report,
+  } as Submission)
   return state.submission_id === id && Object.hasOwn(progress, state.status) ? state : undefined
 }
 

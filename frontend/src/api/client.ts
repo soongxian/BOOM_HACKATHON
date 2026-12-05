@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { BomNode } from '@/mock/data/everydayProducts'
+import type { BomNode, RoutingStep } from '@/mock/data/everydayProducts'
 
 const baseURL = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') || ''
 const http = axios.create({ baseURL, timeout: 10000, headers: { Accept: 'application/json' } })
@@ -37,22 +37,129 @@ export type FinanceAction = { action: 'APPROVE' | 'REJECT'; actor: string; comme
 export type AuditEntry = Record<string, unknown> & { submission_id?: string; created_at?: string; decision?: unknown; status?: string }
 export type CatalogScenario = { id?: string; scenario_id?: string; title?: string; name?: string; baseline?: BomNode; proposed?: BomNode }
 export type ScenarioPair = { baseline: BomNode; proposed: BomNode; mutations: unknown[] }
+type ScenarioCatalogResponse = CatalogScenario[] | { scenarios?: CatalogScenario[] }
+type WireRoutingStep = Partial<RoutingStep> & {
+  op_seq?: number; op_name?: string; setup_time_min?: number; run_time_min?: number
+  machine_time_min?: number; labor_rate_per_hr?: number; machine_rate_per_hr?: number
+  labor_headcount?: number; labor_overhead_pct?: number
+}
+type WireWarehouse = Partial<NonNullable<BomNode['warehouse']>> & {
+  storage_type?: string; storage_rate_per_unit_month?: number
+  handling_cost_per_unit?: number; packaging_cost_per_unit?: number
+}
+type WireLogistics = Partial<NonNullable<BomNode['logistics']>> & {
+  freight_mode?: string; origin_region?: string; freight_cost_per_shipment?: number
+  customs_duty_pct?: number; insurance_cost_per_unit?: number
+}
+type WireBomNode = Omit<Partial<BomNode>, 'children' | 'routing_steps' | 'warehouse' | 'logistics'> & {
+  children?: WireBomNode[]
+  routing_steps?: WireRoutingStep[]
+  warehouse?: WireWarehouse | null
+  logistics?: WireLogistics | null
+}
+
+export function normalizeBom(node: BomNode | WireBomNode): BomNode {
+  const value = node as WireBomNode
+  return {
+    ...value,
+    children: Array.isArray(value.children) ? value.children.map(normalizeBom) : [],
+    routing_steps: Array.isArray(value.routing_steps) ? value.routing_steps.map((step) => ({
+      operation: step.operation ?? step.op_seq ?? 0,
+      description: step.description ?? step.op_name ?? '',
+      setup_minutes: step.setup_minutes ?? step.setup_time_min ?? 0,
+      machine_minutes: step.machine_minutes ?? step.machine_time_min ?? 0,
+      machine_rate: step.machine_rate ?? step.machine_rate_per_hr ?? 0,
+      labour_minutes: step.labour_minutes ?? step.run_time_min ?? 0,
+      labour_rate: step.labour_rate ?? step.labor_rate_per_hr ?? 0,
+      headcount: step.headcount ?? step.labor_headcount ?? 1,
+      labour_overhead: step.labour_overhead ?? step.labor_overhead_pct ?? 0,
+    })) : [],
+    warehouse: value.warehouse ? {
+      type: value.warehouse.type ?? value.warehouse.storage_type ?? 'STANDARD',
+      storage_days: value.warehouse.storage_days ?? 0,
+      monthly_storage_per_unit: value.warehouse.monthly_storage_per_unit ?? value.warehouse.storage_rate_per_unit_month ?? 0,
+      handling_per_unit: value.warehouse.handling_per_unit ?? value.warehouse.handling_cost_per_unit ?? 0,
+      packaging_per_unit: value.warehouse.packaging_per_unit ?? value.warehouse.packaging_cost_per_unit ?? 0,
+    } : null,
+    logistics: value.logistics ? {
+      mode: value.logistics.mode ?? value.logistics.freight_mode ?? '',
+      supplier: value.logistics.supplier ?? value.logistics.origin_region ?? '',
+      freight_per_shipment: value.logistics.freight_per_shipment ?? value.logistics.freight_cost_per_shipment ?? 0,
+      shipment_lot_size: value.logistics.shipment_lot_size ?? 1,
+      duty_rate: value.logistics.duty_rate ?? value.logistics.customs_duty_pct ?? 0,
+      insurance_per_unit: value.logistics.insurance_per_unit ?? value.logistics.insurance_cost_per_unit ?? 0,
+    } : null,
+  } as BomNode
+}
+
+function toWireBom(node: BomNode): Record<string, unknown> {
+  return {
+    part_id: node.part_id, part_name: node.part_name, revision: node.revision, type: node.type,
+    uom: node.uom, qty_per: node.qty_per, scrap_rate: node.scrap_rate, unit_price: node.unit_price,
+    standard_lot_size: node.standard_lot_size, material_spec: node.material_spec,
+    children: (node.children ?? []).map(toWireBom),
+    routing_steps: (node.routing_steps ?? []).map((step) => ({
+      op_seq: step.operation, op_name: step.description, setup_time_min: step.setup_minutes,
+      run_time_min: step.labour_minutes, machine_time_min: step.machine_minutes,
+      labor_rate_per_hr: step.labour_rate, machine_rate_per_hr: step.machine_rate,
+      labor_headcount: step.headcount, labor_overhead_pct: step.labour_overhead,
+    })),
+    warehouse: node.warehouse ? {
+      storage_type: node.warehouse.type, storage_days: node.warehouse.storage_days,
+      storage_rate_per_unit_month: node.warehouse.monthly_storage_per_unit,
+      handling_cost_per_unit: node.warehouse.handling_per_unit,
+      packaging_cost_per_unit: node.warehouse.packaging_per_unit,
+    } : null,
+    logistics: node.logistics ? {
+      freight_mode: node.logistics.mode, origin_region: node.logistics.supplier,
+      freight_cost_per_shipment: node.logistics.freight_per_shipment,
+      shipment_lot_size: node.logistics.shipment_lot_size,
+      customs_duty_pct: node.logistics.duty_rate,
+      insurance_cost_per_unit: node.logistics.insurance_per_unit,
+    } : null,
+  }
+}
+
+export function normalizeSubmission(value: Submission): Submission {
+  const request = value.request as SubmissionRequest & { baseline: WireBomNode; proposed: WireBomNode }
+  return { ...value, request: { ...request, baseline: normalizeBom(request.baseline), proposed: normalizeBom(request.proposed) } }
+}
+
+function normalizeCatalog(value: ScenarioCatalogResponse): CatalogScenario[] | undefined {
+  const items = Array.isArray(value) ? value : value.scenarios
+  return Array.isArray(items) ? items.map((item) => ({
+    ...item,
+    baseline: item.baseline ? normalizeBom(item.baseline) : undefined,
+    proposed: item.proposed ? normalizeBom(item.proposed) : undefined,
+  })) : undefined
+}
+
+function normalizeScenarioPair(pair: ScenarioPair): ScenarioPair {
+  return { ...pair, baseline: normalizeBom(pair.baseline), proposed: normalizeBom(pair.proposed) }
+}
 
 const submissionPath = (id: string) => '/api/submissions/' + encodeURIComponent(id)
 
 export const api = {
   health: (signal?: AbortSignal) => http.get('/api/health', { signal }),
-  scenarios: async (signal?: AbortSignal) => (await http.get<{ scenarios: CatalogScenario[] }>('/api/scenarios', { signal })).data.scenarios,
+  scenarios: async (signal?: AbortSignal) => {
+    const { data } = await http.get<ScenarioCatalogResponse>('/api/scenarios', { signal })
+    return normalizeCatalog(data)
+  },
   mutate: async (scenarioId: string, signal?: AbortSignal) =>
-    (await http.post<ScenarioPair>('/api/scenarios/mutate', { scenario_id: scenarioId, mutations: [] }, { signal })).data,
+    normalizeScenarioPair((await http.post<ScenarioPair>('/api/scenarios/mutate', { scenario_id: scenarioId, mutations: [] }, { signal })).data),
   inject: async (scenarioId: string, pair: Pick<ScenarioPair, 'baseline' | 'proposed'>, signal?: AbortSignal) =>
-    (await http.post<ScenarioPair>('/api/scenarios/mutate', { scenario_id: scenarioId, ...pair, randomize: true }, { signal })).data,
+    normalizeScenarioPair((await http.post<ScenarioPair>('/api/scenarios/mutate', {
+      scenario_id: scenarioId, baseline: toWireBom(pair.baseline), proposed: toWireBom(pair.proposed), randomize: true,
+    }, { signal })).data),
   submit: async (request: SubmissionRequest, signal?: AbortSignal) =>
-    (await http.post<{ submission_id: string; ws_url?: string }>('/api/submissions', request, { signal })).data,
+    (await http.post<{ submission_id: string; ws_url?: string }>('/api/submissions', {
+      ...request, baseline: toWireBom(request.baseline), proposed: toWireBom(request.proposed),
+    }, { signal })).data,
   submission: async (id: string, signal?: AbortSignal) =>
-    (await http.get<{ submission: Submission }>(submissionPath(id), { signal })).data.submission,
+    normalizeSubmission((await http.get<Submission>(submissionPath(id), { signal })).data),
   decide: async (id: string, decision: FinanceAction, signal?: AbortSignal) =>
-    (await http.post<{ submission: Submission }>(submissionPath(id) + '/decision', decision, { signal })).data.submission,
+    normalizeSubmission((await http.post<Submission>(submissionPath(id) + '/decision', decision, { signal })).data),
   audit: async (signal?: AbortSignal) => (await http.get<{ entries: AuditEntry[] }>('/api/audit-logs', { signal })).data.entries,
   parts: async (signal?: AbortSignal) => (await http.get('/Parts', { signal })).data,
 }

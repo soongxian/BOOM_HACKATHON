@@ -248,6 +248,7 @@ public sealed class SubmissionState
     [JsonPropertyName("investigation_report")]
     public InvestigationReport? InvestigationReport { get; set; }
 
+    [JsonPropertyName("decision")] public FinanceDecision? Decision { get; set; }
     [JsonPropertyName("error")] public string? Error { get; set; }
 }
 
@@ -263,6 +264,8 @@ public sealed record AuditRecord(
     DateTime DecidedAt);
 
 public sealed record DecisionRequest(string? Action, string? Actor, string? Comment);
+
+public sealed record FinanceDecision(string Action, string Actor, string? Comment);
 
 public sealed record PipelineOutcome(string Kind, SubmissionState? State = null, string? Message = null);
 

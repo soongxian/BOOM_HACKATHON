@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using BOOM_PIPELINE.UseCase;
 using Microsoft.AspNetCore.Mvc;
 
@@ -44,7 +45,14 @@ public sealed class PipelineController(
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Data", "scenarios.json");
         var json = await System.IO.File.ReadAllTextAsync(path, cancellationToken);
-        return Content(json, "application/json", Encoding.UTF8);
+        var scenarios = JsonNode.Parse(json)?.AsArray();
+        if (scenarios is null) return StatusCode(StatusCodes.Status500InternalServerError);
+        foreach (var scenario in scenarios.OfType<JsonObject>())
+        {
+            NormalizeBom(scenario["baseline"] as JsonObject);
+            NormalizeBom(scenario["proposed"] as JsonObject);
+        }
+        return Ok(new { scenarios });
     }
 
     [HttpPost("scenarios/mutate")]
@@ -135,7 +143,7 @@ public sealed class PipelineController(
     public async Task<IActionResult> GetSubmission(Guid id, CancellationToken cancellationToken)
     {
         var state = await pipeline.GetAsync(id, cancellationToken);
-        return state is null ? NotFound() : Ok(state);
+        return state is null ? NotFound() : Ok(ToResponse(state));
     }
 
     [HttpPost("submissions/{id:guid}/decision")]
@@ -146,10 +154,14 @@ public sealed class PipelineController(
         var outcome = await pipeline.DecideAsync(id, request, cancellationToken);
         return outcome.Kind switch
         {
-            "success" => Ok(outcome.State),
+            "success" => Ok(ToResponse(outcome.State!)),
             "invalid" => BadRequest(new { error = outcome.Message }),
             "not_found" => NotFound(),
-            "conflict" => Conflict(new { error = outcome.Message, submission = outcome.State }),
+            "conflict" => Conflict(new
+            {
+                error = outcome.Message,
+                submission = outcome.State is null ? null : ToResponse(outcome.State)
+            }),
             _ => StatusCode(StatusCodes.Status500InternalServerError)
         };
     }
@@ -188,11 +200,13 @@ public sealed class PipelineController(
             while (socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
             {
                 var events = await pipeline.GetEventsAfterAsync(id, lastEventId, cancellationToken);
-                foreach (var item in events)
+                if (events.Count > 0)
                 {
-                    var bytes = JsonSerializer.SerializeToUtf8Bytes(item, JsonOptions);
+                    lastEventId = events[events.Count - 1].Id;
+                    var latest = await pipeline.GetAsync(id, cancellationToken);
+                    if (latest is null) break;
+                    var bytes = JsonSerializer.SerializeToUtf8Bytes(new { snapshot = ToResponse(latest) }, JsonOptions);
                     await socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancellationToken);
-                    lastEventId = item.Id;
                 }
 
                 var state = await pipeline.GetAsync(id, cancellationToken);
@@ -213,6 +227,58 @@ public sealed class PipelineController(
     }
 
     private static bool IsEnabled(string? value) => bool.TryParse(value, out var enabled) && enabled;
+
+    private static void NormalizeBom(JsonObject? node)
+    {
+        if (node is null) return;
+        if (node["children"] is not JsonArray children) node["children"] = children = [];
+        if (node["routing_steps"] is not JsonArray) node["routing_steps"] = new JsonArray();
+        foreach (var child in children.OfType<JsonObject>()) NormalizeBom(child);
+    }
+
+    private static object ToResponse(SubmissionState state) => new
+    {
+        submission_id = state.SubmissionId,
+        status = state.Status switch
+        {
+            "FINANCE_APPROVED" => "APPROVED",
+            "FINANCE_REJECTED" => "REJECTED",
+            _ => state.Status
+        },
+        request = new
+        {
+            baseline = state.Baseline,
+            proposed = state.Proposed,
+            submitted_by = state.SubmittedBy,
+            title = state.Title,
+            department = state.Department,
+            change_notes = state.ChangeNotes,
+            materiality_threshold_pct = state.MaterialityThresholdPct,
+            use_cached_ai = state.UseCachedAi
+        },
+        created_at = state.CreatedAt,
+        completed_at = state.CompletedAt,
+        hard_rule_violations = state.HardRuleViolations,
+        ai_semantic_result = state.SemanticReport is null ? null : new
+        {
+            status = state.SemanticReport.Status,
+            findings = state.SemanticReport.Findings,
+            cached = state.SemanticReport.UsedFallbackMock
+        },
+        variance = state.Cost,
+        ai_variance_report = state.InvestigationReport is null ? null : new
+        {
+            risk_level = state.InvestigationReport.RiskLevel,
+            executive_summary = state.InvestigationReport.ExecutiveSummary,
+            root_causes = state.InvestigationReport.RootCauses,
+            recommended_action = state.InvestigationReport.RecommendedAction,
+            follow_up_questions = state.InvestigationReport.FollowUpQuestions,
+            value_suggestions = state.InvestigationReport.ValueSuggestions,
+            cached = state.InvestigationReport.UsedFallbackMock
+        },
+        decision = state.Decision,
+        error = state.Error
+    };
 
     private static decimal? ParseDecimal(string? value) => string.IsNullOrWhiteSpace(value)
         ? null

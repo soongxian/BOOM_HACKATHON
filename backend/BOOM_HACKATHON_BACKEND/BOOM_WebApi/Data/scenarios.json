@@ -1,446 +1,3302 @@
-{
-	"scenarios": [
-		{
-			"scenario_id": "bicycle-data-check",
-			"title": "Invalid quantity",
-			"expected_outcome": "BLOCKED_HARD_RULE",
-			"baseline": {
-				"part_id": "BIKE-100",
-				"revision": "A",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "BEARING-1",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 2,
-						"scrap_rate": 0,
-						"unit_price": 4.5,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Assembly",
-						"setup_time_min": 5,
-						"run_time_min": 1,
-						"machine_time_min": 0,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 0
-					}
-				],
-				"scrap_rate": 0
-			},
-			"proposed": {
-				"part_id": "BIKE-100",
-				"revision": "B",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "BEARING-1",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": -2,
-						"scrap_rate": 0,
-						"unit_price": 4.5,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Assembly",
-						"setup_time_min": 5,
-						"run_time_min": 1,
-						"machine_time_min": 0,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 0
-					}
-				],
-				"scrap_rate": 0
-			}
-		},
-		{
-			"scenario_id": "bicycle-engineering-check",
-			"title": "Short automated operation",
-			"expected_outcome": "BLOCKED_AI_SEMANTIC",
-			"baseline": {
-				"part_id": "BIKE-200",
-				"revision": "A",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "FRAME-2",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 1,
-						"scrap_rate": 0,
-						"unit_price": 30,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Assembly",
-						"setup_time_min": 1,
-						"run_time_min": 2,
-						"machine_time_min": 1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 10
-					}
-				],
-				"scrap_rate": 0
-			},
-			"proposed": {
-				"part_id": "BIKE-200",
-				"revision": "B",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "FRAME-2",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 1,
-						"scrap_rate": 0,
-						"unit_price": 30,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Automated laser weld",
-						"setup_time_min": 0.1,
-						"run_time_min": 0.1,
-						"machine_time_min": 0.1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 10
-					}
-				],
-				"scrap_rate": 0
-			}
-		},
-		{
-			"scenario_id": "bicycle-cost-review",
-			"title": "Material price change",
-			"expected_outcome": "COST_REVIEW",
-			"baseline": {
-				"part_id": "BIKE-300",
-				"revision": "A",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "CHAIN-3",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 1,
-						"scrap_rate": 0,
-						"unit_price": 12,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Assembly",
-						"setup_time_min": 5,
-						"run_time_min": 4,
-						"machine_time_min": 1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 12
-					}
-				],
-				"scrap_rate": 0
-			},
-			"proposed": {
-				"part_id": "BIKE-300",
-				"revision": "B",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "CHAIN-3",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 1,
-						"scrap_rate": 0,
-						"unit_price": 16,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Assembly",
-						"setup_time_min": 5,
-						"run_time_min": 4,
-						"machine_time_min": 1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 12
-					}
-				],
-				"scrap_rate": 0
-			}
-		},
-		{
-			"scenario_id": "bicycle-investigation",
-			"title": "High variance investigation",
-			"expected_outcome": "VARIANCE_SPIKE",
-			"baseline": {
-				"part_id": "BIKE-400",
-				"revision": "A",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "WHEEL-4",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 1,
-						"scrap_rate": 0,
-						"unit_price": 20,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Assembly",
-						"setup_time_min": 1,
-						"run_time_min": 2,
-						"machine_time_min": 1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 10
-					}
-				],
-				"scrap_rate": 0
-			},
-			"proposed": {
-				"part_id": "BIKE-400",
-				"revision": "B",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "WHEEL-4",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 1,
-						"scrap_rate": 0,
-						"unit_price": 27,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Assembly",
-						"setup_time_min": 1,
-						"run_time_min": 2,
-						"machine_time_min": 1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 10
-					}
-				],
-				"scrap_rate": 0
-			}
-		},
-		{
-			"scenario_id": "bicycle-approved",
-			"title": "Clean pass",
-			"expected_outcome": "CLEAN_PASS",
-			"baseline": {
-				"part_id": "BIKE-500",
-				"revision": "A",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "PEDAL-5",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 2,
-						"scrap_rate": 0.01,
-						"unit_price": 5,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Assembly",
-						"setup_time_min": 4,
-						"run_time_min": 2,
-						"machine_time_min": 1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 10
-					}
-				],
-				"scrap_rate": 0
-			},
-			"proposed": {
-				"part_id": "BIKE-500",
-				"revision": "B",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "PEDAL-5",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 2,
-						"scrap_rate": 0.01,
-						"unit_price": 5,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Assembly",
-						"setup_time_min": 4,
-						"run_time_min": 2,
-						"machine_time_min": 1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 10
-					}
-				],
-				"scrap_rate": 0
-			}
-		},
-		{
-			"scenario_id": "bicycle-custom",
-			"title": "Custom scenario seed",
-			"expected_outcome": "CUSTOM",
-			"baseline": {
-				"part_id": "BIKE-600",
-				"revision": "A",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "BOLT-6",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 4,
-						"scrap_rate": 0,
-						"unit_price": 0.2,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Final assembly",
-						"setup_time_min": 3,
-						"run_time_min": 1,
-						"machine_time_min": 1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 10
-					}
-				],
-				"warehouse": {
-					"storage_type": "STANDARD",
-					"storage_days": 5,
-					"storage_rate_per_unit_month": 0.1,
-					"handling_cost_per_unit": 0.2,
-					"packaging_cost_per_unit": 0.1
-				},
-				"logistics": {
-					"freight_mode": "SEA",
-					"freight_cost_per_shipment": 10,
-					"shipment_lot_size": 100,
-					"customs_duty_pct": 0.05,
-					"insurance_cost_per_unit": 0.1
-				},
-				"scrap_rate": 0
-			},
-			"proposed": {
-				"part_id": "BIKE-600",
-				"revision": "B",
-				"type": "MAKE",
-				"uom": "PCS",
-				"qty_per": 1,
-				"children": [
-					{
-						"part_id": "BOLT-6",
-						"revision": "A",
-						"type": "BUY",
-						"uom": "PCS",
-						"qty_per": 4,
-						"scrap_rate": 0,
-						"unit_price": 0.2,
-						"children": [],
-						"routing_steps": []
-					}
-				],
-				"routing_steps": [
-					{
-						"op_seq": 10,
-						"op_name": "Final assembly",
-						"setup_time_min": 3,
-						"run_time_min": 1,
-						"machine_time_min": 1,
-						"labor_rate_per_hr": 24,
-						"machine_rate_per_hr": 10
-					}
-				],
-				"warehouse": {
-					"storage_type": "STANDARD",
-					"storage_days": 5,
-					"storage_rate_per_unit_month": 0.1,
-					"handling_cost_per_unit": 0.2,
-					"packaging_cost_per_unit": 0.1
-				},
-				"logistics": {
-					"freight_mode": "SEA",
-					"freight_cost_per_shipment": 10,
-					"shipment_lot_size": 100,
-					"customs_duty_pct": 0.05,
-					"insurance_cost_per_unit": 0.1
-				},
-				"scrap_rate": 0
-			}
-		}
-	]
-}
+[
+  {
+    "scenario_id": "bicycle-data-check",
+    "short_label": "Data check issue",
+    "title": "Data check issue",
+    "summary": "A negative bearing quantity should stop the first data check.",
+    "expected_outcome": "BLOCKED_HARD_RULE",
+    "submitted_by": "Product engineering team",
+    "department": "Manufacturing",
+    "change_notes": "A negative bearing quantity should stop the first data check.",
+    "baseline": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev A",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    },
+    "proposed": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev B",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": -2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    }
+  },
+  {
+    "scenario_id": "bicycle-engineering-check",
+    "short_label": "Engineering safety issue",
+    "title": "Engineering safety issue",
+    "summary": "Replace the load-bearing frame with non-structural cardboard explicitly rated for display use only. Engineering review should flag the unsafe specification.",
+    "expected_outcome": "BLOCKED_AI_SEMANTIC",
+    "submitted_by": "Product engineering team",
+    "department": "Manufacturing",
+    "change_notes": "Replace the load-bearing frame with non-structural cardboard explicitly rated for display use only. Engineering review should flag the unsafe specification.",
+    "baseline": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev A",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    },
+    "proposed": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev B",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Non-structural cardboard display frame. Display use only; cannot carry a rider. Proposed for a road bicycle carrying a 100 kg rider."
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    }
+  },
+  {
+    "scenario_id": "bicycle-cost-review",
+    "short_label": "Hidden cost increase",
+    "title": "Hidden cost increase",
+    "summary": "The frame quote saves $5, but assembly time rises from 18 to 60 minutes. The full cost calculation exposes the higher total.",
+    "expected_outcome": "COST_REVIEW",
+    "submitted_by": "Product engineering team",
+    "department": "Manufacturing",
+    "change_notes": "The frame quote saves $5, but assembly time rises from 18 to 60 minutes. The full cost calculation exposes the higher total.",
+    "baseline": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev A",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    },
+    "proposed": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev B",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 50,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 60,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    }
+  },
+  {
+    "scenario_id": "bicycle-investigation",
+    "short_label": "Freight cost spike",
+    "title": "Freight cost spike",
+    "summary": "Freight rises from $200 to $4,000 per 100 bicycles. AI investigation should explain the $38 increase per bicycle.",
+    "expected_outcome": "VARIANCE_SPIKE",
+    "submitted_by": "Product engineering team",
+    "department": "Manufacturing",
+    "change_notes": "Freight rises from $200 to $4,000 per 100 bicycles. AI investigation should explain the $38 increase per bicycle.",
+    "baseline": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev A",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    },
+    "proposed": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev B",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 4000,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    }
+  },
+  {
+    "scenario_id": "bicycle-approved",
+    "short_label": "Routine change",
+    "title": "Routine change",
+    "summary": "A routine $0.50 frame quote increase with the engineering specification unchanged.",
+    "expected_outcome": "CLEAN_PASS",
+    "submitted_by": "Product engineering team",
+    "department": "Manufacturing",
+    "change_notes": "A routine $0.50 frame quote increase with the engineering specification unchanged.",
+    "baseline": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev A",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    },
+    "proposed": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev B",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55.5,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    }
+  },
+  {
+    "scenario_id": "bicycle-custom",
+    "short_label": "Customize your bicycle",
+    "title": "Customize your bicycle",
+    "summary": "Start from the approved bicycle. Choose your own materials, quotes and manufacturing settings.",
+    "expected_outcome": "CUSTOM",
+    "submitted_by": "Product engineering team",
+    "department": "Manufacturing",
+    "change_notes": "Start from the approved bicycle. Choose your own materials, quotes and manufacturing settings.",
+    "baseline": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev A",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    },
+    "proposed": {
+      "part_id": "BICYCLE",
+      "part_name": "City bicycle",
+      "revision": "Rev B",
+      "type": "MAKE",
+      "uom": "PCS",
+      "qty_per": 1,
+      "scrap_rate": 0,
+      "standard_lot_size": 100,
+      "children": [
+        {
+          "part_id": "BIKE-FRAME",
+          "part_name": "Bicycle frame",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 55,
+          "material_spec": "Painted steel bicycle frame"
+        },
+        {
+          "part_id": "BIKE-WHEEL-ASSY",
+          "part_name": "Wheel assembly",
+          "revision": "Rev A",
+          "type": "MAKE",
+          "uom": "PCS",
+          "qty_per": 2,
+          "scrap_rate": 0,
+          "standard_lot_size": 100,
+          "children": [
+            {
+              "part_id": "BIKE-RIM",
+              "part_name": "Rim",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Aluminium rim"
+            },
+            {
+              "part_id": "BIKE-TYRE",
+              "part_name": "Tyre",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "unit_price": 6,
+              "material_spec": "Road rubber tyre"
+            },
+            {
+              "part_id": "BIKE-SPOKE",
+              "part_name": "Spoke",
+              "revision": "Rev A",
+              "type": "BUY",
+              "uom": "PCS",
+              "qty_per": 32,
+              "scrap_rate": 0,
+              "unit_price": 0.15,
+              "material_spec": "Stainless steel spoke"
+            },
+            {
+              "part_id": "BIKE-HUB",
+              "part_name": "Wheel hub",
+              "revision": "Rev A",
+              "type": "MAKE",
+              "uom": "PCS",
+              "qty_per": 1,
+              "scrap_rate": 0,
+              "standard_lot_size": 100,
+              "children": [
+                {
+                  "part_id": "BIKE-AXLE",
+                  "part_name": "Hub axle",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 1,
+                  "scrap_rate": 0,
+                  "unit_price": 2,
+                  "material_spec": "Steel axle"
+                },
+                {
+                  "part_id": "BIKE-BEARING",
+                  "part_name": "Sealed bearing",
+                  "revision": "Rev A",
+                  "type": "BUY",
+                  "uom": "PCS",
+                  "qty_per": 2,
+                  "scrap_rate": 0,
+                  "unit_price": 0.6,
+                  "material_spec": "Steel cartridge bearing"
+                }
+              ],
+              "routing_steps": [
+                {
+                  "op_seq": 10,
+                  "op_name": "Press bearings onto hub axle",
+                  "work_center": "Assembly",
+                  "setup_time_min": 0,
+                  "run_time_min": 1,
+                  "machine_time_min": 0,
+                  "labor_rate_per_hr": 24,
+                  "machine_rate_per_hr": 0,
+                  "labor_headcount": 1,
+                  "labor_overhead_pct": 0.1
+                }
+              ]
+            }
+          ],
+          "routing_steps": [
+            {
+              "op_seq": 10,
+              "op_name": "Lace spokes, true rim and fit tyre",
+              "work_center": "Assembly",
+              "setup_time_min": 0,
+              "run_time_min": 5,
+              "machine_time_min": 0,
+              "labor_rate_per_hr": 24,
+              "machine_rate_per_hr": 0,
+              "labor_headcount": 1,
+              "labor_overhead_pct": 0.1
+            }
+          ]
+        },
+        {
+          "part_id": "BIKE-BRAKES",
+          "part_name": "Brake set",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 15,
+          "material_spec": "Steel rim brakes"
+        },
+        {
+          "part_id": "BIKE-SEAT",
+          "part_name": "Saddle",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 10,
+          "material_spec": "Foam padded saddle with synthetic leather cover"
+        },
+        {
+          "part_id": "BIKE-GEARS",
+          "part_name": "Rear gear cassette",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 18,
+          "material_spec": "7-speed nickel-plated steel cassette"
+        },
+        {
+          "part_id": "BIKE-CHAIN",
+          "part_name": "Drive chain",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 8,
+          "material_spec": "Steel roller chain"
+        },
+        {
+          "part_id": "BIKE-BAR",
+          "part_name": "Handlebar and stem",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 14,
+          "material_spec": "Brushed aluminium riser bar"
+        },
+        {
+          "part_id": "BIKE-GRIPS",
+          "part_name": "Handlebar grip pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 4,
+          "material_spec": "Textured rubber grips"
+        },
+        {
+          "part_id": "BIKE-FORK",
+          "part_name": "Front fork",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 24,
+          "material_spec": "Painted steel fork"
+        },
+        {
+          "part_id": "BIKE-CRANK",
+          "part_name": "Crankset",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 17,
+          "material_spec": "Forged aluminium crankset"
+        },
+        {
+          "part_id": "BIKE-PEDALS",
+          "part_name": "Platform pedal pair",
+          "revision": "Rev A",
+          "type": "BUY",
+          "uom": "PCS",
+          "qty_per": 1,
+          "scrap_rate": 0,
+          "unit_price": 9,
+          "material_spec": "Nylon platform pedals"
+        }
+      ],
+      "routing_steps": [
+        {
+          "op_seq": 10,
+          "op_name": "Fit finished wheels, drivetrain and brakes to frame",
+          "work_center": "Assembly",
+          "setup_time_min": 0,
+          "run_time_min": 18,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        },
+        {
+          "op_seq": 20,
+          "op_name": "Check brakes, test ride and pack",
+          "work_center": "Quality check",
+          "setup_time_min": 0,
+          "run_time_min": 10,
+          "machine_time_min": 0,
+          "labor_rate_per_hr": 24,
+          "machine_rate_per_hr": 0,
+          "labor_headcount": 1,
+          "labor_overhead_pct": 0.1
+        }
+      ],
+      "warehouse": {
+        "storage_type": "STANDARD",
+        "storage_days": 7,
+        "storage_rate_per_unit_month": 1.5,
+        "handling_cost_per_unit": 0.5,
+        "packaging_cost_per_unit": 1
+      },
+      "logistics": {
+        "freight_mode": "TRUCK",
+        "origin_region": "Local supplier",
+        "freight_cost_per_shipment": 200,
+        "shipment_lot_size": 100,
+        "customs_duty_pct": 0,
+        "insurance_cost_per_unit": 0.1
+      }
+    }
+  }
+]

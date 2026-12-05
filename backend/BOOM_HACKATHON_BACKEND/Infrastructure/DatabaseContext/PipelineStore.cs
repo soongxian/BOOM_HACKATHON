@@ -129,6 +129,7 @@ public sealed class PipelineStore(MainDatabaseContext dbContext) : IPipelineStor
         var state = Deserialize(entity);
         if (state.Status != PipelineStatuses.AwaitingFinance) return ("conflict", state);
         state.Status = action == "APPROVE" ? "FINANCE_APPROVED" : "FINANCE_REJECTED";
+        state.Decision = new FinanceDecision(action, actor, comment);
         state.CompletedAt = DateTime.UtcNow;
         entity.STATUS = state.Status;
         entity.STATE_JSON = JsonSerializer.Serialize(state, JsonOptions);

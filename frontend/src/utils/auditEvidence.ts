@@ -3,6 +3,7 @@ import { stageStates } from '@/api/adapter'
 import type { BomNode } from '@/mock/data/everydayProducts'
 import { label, record } from '@/utils/analysisPatches'
 import { varianceFields } from '@/mock/costing/bridge'
+import { displaySubmissionTitle, formatRevision } from '@/utils/revision'
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const signedCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', signDisplay: 'exceptZero' })
@@ -51,7 +52,7 @@ export function auditSummary(entry: AuditEntry, submission?: Submission) {
   const id = entry.submission_id ?? label(embedded.submission_id)
   return {
     id, status,
-    title: label(entry.title ?? entry.product ?? entry.product_name ?? request.title ?? record(request.proposed).part_name) || 'Submission',
+    title: displaySubmissionTitle(label(entry.title ?? entry.product ?? entry.product_name ?? request.title ?? record(request.proposed).part_name)) || 'Submission',
     reviewer: label(entry.reviewer_name ?? entry.reviewer ?? entry.actor ?? decision.actor) || '—',
     comment: label(entry.comment ?? decision.comment),
     date: evidenceDate(entry.decided_at ?? entry.timestamp ?? decision.decided_at ?? embedded.completed_at ?? entry.created_at),
@@ -102,7 +103,7 @@ export function evidenceChanges(baseline: BomNode, proposed: BomNode): EvidenceC
     }
     if (!before || !after) {
       const item = after ?? before!
-      const detail = `Rev ${item.node.revision ?? '—'} · ${item.node.type} · Qty ${item.node.qty_per} · Parent: ${item.parent}`
+      const detail = `${formatRevision(item.node.revision) || '—'} · ${item.node.type} · Qty ${item.node.qty_per} · Parent: ${item.parent}`
       add('', 'Component', before ? detail : '—', after ? detail : '—', after ? 'Added' : 'Removed')
       continue
     }

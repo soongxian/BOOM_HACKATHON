@@ -22,7 +22,7 @@ const { flattenBom, parseNonnegative, updatePart } = await import('../src/utils/
 const { reviewChanges } = await import('../src/utils/changeReview.ts')
 const { resolvePatch } = await import('../src/utils/analysisPatches.ts')
 const { unreachable } = await import('../src/api/client.ts')
-const { acceptSnapshot, isProcessingComplete, isTerminal } = await import('../src/api/adapter.ts')
+const { acceptSnapshot, isProcessingComplete, isTerminal, submissionRequest } = await import('../src/api/adapter.ts')
 const { csvSample, jsonSample, parseErpBom } = await import('../src/utils/erpImport.ts')
 
 const part = (root, id) => flattenBom(root).find((node) => node.part_id === id)
@@ -213,4 +213,25 @@ test('PDF audit export paginates long BOM change tables without dropping rows', 
   assert.ok((pdf.match(/\/Type \/Page\b/g) ?? []).length >= 3)
   assert.ok(pdf.includes('PART-79'))
   assert.ok(pdf.includes('Page 1 of '))
+})
+
+
+test('submission title uses the actual product name and revision without a duplicate prefix', () => {
+  for (const revision of ['B', 'Rev B', 'Rev Rev B', 'rev. B']) {
+    const request = submissionRequest({ baseline: bicycle, proposed: { ...bicycle, revision }, aiInstructions: '', scenarioId: 'test' }, '5', false)
+    assert.equal(request.title, `${bicycle.part_name} · Rev B`)
+  }
+  const request = submissionRequest({ baseline: bicycle, proposed: { ...bicycle, revision: '' }, aiInstructions: '', scenarioId: 'test' }, '5', false)
+  assert.equal(request.title, bicycle.part_name)
+})
+
+test('existing audit titles and added components display revisions without duplicate prefixes', () => {
+  const legacy = { submission_id: 'legacy', title: 'Bicycle ECO · Rev Rev B' }
+  assert.equal(auditSummary(legacy).title, 'Bicycle ECO · Rev B')
+  assert.equal(legacy.title, 'Bicycle ECO · Rev Rev B')
+  const baseline = { ...structuredClone(bicycle), children: [] }
+  const proposed = { ...baseline, children: [{ ...structuredClone(bicycle.children[0]), revision: 'Rev A' }] }
+  const changes = evidenceChanges(baseline, proposed)
+  assert.ok(changes.some((change) => change.kind === 'Added' && change.after.startsWith('Rev A ·')))
+  assert.ok(changes.every((change) => !change.after.includes('Rev Rev')))
 })

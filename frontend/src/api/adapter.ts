@@ -1,6 +1,7 @@
 import type { CostingRequest } from '@/components/SubmissionInputFlow'
 import { normalizeSubmission, type Status, type Submission, type SubmissionRequest, type SemanticReport, type CostVariance, type InvestigationReport } from './client'
 import { record, type JsonValue } from '@/utils/json'
+import { formatRevision } from '@/utils/revision'
 
 export function submissionRequest(input: CostingRequest, threshold: string, cached: boolean): SubmissionRequest {
   const value = Number(threshold)
@@ -8,7 +9,7 @@ export function submissionRequest(input: CostingRequest, threshold: string, cach
     throw new Error('Enter a materiality threshold between 0% and 100%.')
   }
   return {
-    title: input.proposed.part_name + ' ECO · Rev ' + input.proposed.revision,
+    title: [input.proposed.part_name, formatRevision(input.proposed.revision)].filter(Boolean).join(' · '),
     submitted_by: 'Workbench user',
     department: 'Engineering',
     change_notes: input.aiInstructions,

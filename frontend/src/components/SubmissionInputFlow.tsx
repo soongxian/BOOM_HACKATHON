@@ -1,4 +1,4 @@
-import { finishColor } from "@/legacyBoom/materialFinish"
+import { finishColor, materialLabel } from "@/legacyBoom/materialFinish"
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Check, Layers, LoaderCircle, RotateCcw, Sparkles } from 'lucide-react'
 import { computeCostRollup } from '@/legacyBoom/mock/costing/engine.js'
@@ -90,6 +90,14 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
   const part = parts[selected] ?? parts[0];
   const approved =
     part && approvedParts.find((p) => p.path.join() === part.path.join());
+  const scenarioRoot = cards.find((card) => card.id === activeScenarioId)?.proposed
+  const scenarioPart = part?.path.reduce<BomNode | undefined>(
+    (node, index) => node?.children[index], scenarioRoot,
+  )
+  const options = part ? materialChoices(part.node, approved?.node) : []
+  if (scenarioPart && scenarioPart.part_id === part?.node.part_id && scenarioPart.material_spec && !options.includes(scenarioPart.material_spec)) {
+    options.push(scenarioPart.material_spec)
+  }
   const changes = useMemo(
     () => productChanges(draftBaseline, draftProposed),
     [draftBaseline, draftProposed],
@@ -125,6 +133,9 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
     ? preview.proposed.unit_standard_cost - preview.baseline.unit_standard_cost
     : null;
   const valueLabel = (c: ProductChange, value: ProductChange["before"]) =>
+    c.field === "material_spec" && typeof value === "string"
+      ? materialLabel(c.path.reduce((node, index) => node.children[index], draftProposed).part_id, value)
+      :
     value == null
       ? "Not specified"
       : c.unit === "USD"
@@ -228,7 +239,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                     role="group"
                     aria-label={`${part.node.part_name} material`}
                   >
-                    {materialChoices(part.node, approved?.node).map(
+                    {options.map(
                       (spec) => (
                         <button
                           type="button"
@@ -242,7 +253,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
                         >
                           <span className="material-swatch" aria-hidden="true" style={{ background: "linear-gradient(135deg, " + finishColor(spec) + " 36%, color-mix(in srgb, " + finishColor(spec) + " 67%, #172725))" }} />
                           <span>
-                            <strong>{spec}</strong>
+                            <strong>{materialLabel(part.node.part_id, spec)}</strong>
                             <small>
                               {spec === approved?.node.material_spec
                                 ? "Current specification"

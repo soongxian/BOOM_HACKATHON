@@ -22,3 +22,9 @@ export function finishColor(material: string) {
   for (const character of material) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
   return `hsl(${hash % 360} 28% 54%)`;
 }
+
+export function materialLabel(partId: string, spec: string) {
+  return partId === "BIKE-FRAME" && spec.startsWith("Non-structural cardboard")
+    ? "Cardboard Bicycle Frame"
+    : spec;
+}

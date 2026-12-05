@@ -1,14 +1,10 @@
 import { useState } from 'react'
 import { ClipboardCheck, FlaskConical, Layers3, Menu, RotateCcw, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import { Button, Card, Input, Label } from '@/components/ui'
+import { Badge, Button, Card, Input, Label } from '@/components/ui'
 import SubmissionInputFlow, { type CostingRequest } from '@/components/SubmissionInputFlow'
-import { estimateCost } from '@/mock/costing/engine'
-import { usd } from '@/components/NumberField'
-import { createScenarioDraft, scenarios } from '@/mock/data/scenarios'
-import type { BomNode } from '@/mock/data/everydayProducts'
-
-const customScenario = scenarios.find((scenario) => scenario.id === 'bicycle-custom')!
+import PipelineAnalysis from '@/components/PipelineAnalysis'
+import { useWorkspace } from '@/hooks/useWorkspace'
 
 const views = [
   { name: 'Workbench', icon: Layers3 },
@@ -45,32 +41,23 @@ export default function App() {
   const [view, setView] = useState<View>('Workbench')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [threshold, setThreshold] = useState('5')
-  const [submission, setSubmission] = useState<CostingRequest | null>(null)
-  const [draft, setDraft] = useState<ReturnType<typeof createScenarioDraft> | null>(null)
+  const workspace = useWorkspace()
   const [workbenchTab, setWorkbenchTab] = useState<'configure' | 'results'>('configure')
-  const submittedEstimate = submission ? estimateCost(submission.proposed) : null
-
-  async function submitLocalCosting(request: CostingRequest) {
-    setSubmission(request)
+  async function submitCosting(request: CostingRequest) {
     setWorkbenchTab('results')
-  }
-
-  function updateDraft(update: (root: BomNode) => BomNode) {
-    setDraft((current) => {
-      const working = current ?? createScenarioDraft(customScenario)
-      return { ...working, proposed: update(working.proposed) }
-    })
+    window.scrollTo({ top: 0 })
+    await workspace.run(request, threshold)
   }
 
   function navigate(nextView: View) {
     setView(nextView)
     setDrawerOpen(false)
+    if (nextView === 'Finance Audit Log') void workspace.loadAudit()
   }
 
   function resetSession() {
     setThreshold('5')
-    setSubmission(null)
-    setDraft(null)
+    workspace.reset()
     setWorkbenchTab('configure')
     navigate('Workbench')
   }
@@ -130,6 +117,18 @@ export default function App() {
             </nav>
           </header>
           <main className="mx-auto max-w-[1440px] space-y-4 p-4 lg:p-6">
+            {workspace.backend === 'Offline demo' && (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-product" role="status">
+                <Badge className="border-amber-200 bg-amber-50 text-amber-800">Offline demo</Badge>
+                Using local scenarios, costing, and cached review results.
+              </div>
+            )}
+            {workspace.error && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                <span>{workspace.error}</span>
+                {workbenchTab === 'results' && workspace.canRetry && <Button onClick={() => workspace.retryCached(threshold)}>Retry Cached Mode</Button>}
+              </div>
+            )}
             {view === 'Workbench' ? (
               <>
                 <div aria-label="Workbench views" role="group" className="inline-flex flex-wrap gap-1 rounded-lg border border-line bg-frame p-1">
@@ -138,26 +137,32 @@ export default function App() {
                     1. Configure product
                   </Button>
                   <Button variant={workbenchTab === 'results' ? 'outline' : 'ghost'}
-                    aria-pressed={workbenchTab === 'results'} disabled={!submission} onClick={() => setWorkbenchTab('results')}>
+                    aria-pressed={workbenchTab === 'results'} disabled={!workspace.requested} onClick={() => setWorkbenchTab('results')}>
                     2. Review &amp; results
                   </Button>
                 </div>
                 {workbenchTab === 'configure' ? (
-                  <SubmissionInputFlow draft={draft} onSelect={(scenario) => setDraft(createScenarioDraft(scenario))}
-                    onUpdate={updateDraft} onRun={submitLocalCosting} />
+                  <SubmissionInputFlow draft={workspace.draft} scenarios={workspace.cards} loadingScenario={workspace.loadingScenario}
+                    onSelect={workspace.selectScenario} onUpdate={workspace.updateDraft} onRun={submitCosting} />
                 ) : (
-                  <Card>
-                    <h1 className="text-2xl font-bold">Review &amp; results</h1>
-                    <p className="mt-2 text-sm text-product">
-                      Local estimate: {submittedEstimate === null ? 'Unavailable for this draft' : usd.format(submittedEstimate)}.
-                    </p>
-                  </Card>
+                  <PipelineAnalysis submission={workspace.submission} connection={workspace.connection} lastProgress={workspace.lastProgress}
+                    running={workspace.running} deciding={workspace.deciding} onDecision={(decision) => void workspace.decide(decision)} />
                 )}
               </>
             ) : (
               <Card>
                 <h1 className="text-2xl font-bold">{view}</h1>
-                <p className="mt-2 text-sm text-muted">{placeholder[view]}</p>
+                {view === 'Finance Audit Log' && workspace.audit.length ? (
+                  <ul className="mt-3 divide-y divide-line">
+                    {workspace.audit.map((entry, index) => (
+                      <li className="flex flex-wrap gap-2 py-2 text-sm" key={index}>
+                        <span className="break-all font-mono">{entry.submission_id ?? 'Submission'}</span>
+                        <span>{entry.status ?? (typeof entry.decision === 'string' ? entry.decision : 'Decision recorded')}</span>
+                        {entry.submission_id?.startsWith('demo-') && <Badge>Offline demo</Badge>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-2 text-sm text-muted">{placeholder[view]}</p>}
               </Card>
             )}
           </main>

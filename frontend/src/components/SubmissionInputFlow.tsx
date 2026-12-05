@@ -12,7 +12,7 @@ import PartEditor from '@/components/PartEditor'
 import ProductScene, { BicycleDrawing } from '@/components/ProductScene'
 import { bicycle, type BomNode } from '@/mock/data/everydayProducts'
 import { updatePart } from '@/utils/productInteraction'
-import { scenarios, type Scenario, type createScenarioDraft } from '@/mock/data/scenarios'
+import { type Scenario, type createScenarioDraft } from '@/mock/data/scenarios'
 
 const outcomeColors = {
   red: 'border-red-100 bg-red-50 text-red-800',
@@ -30,12 +30,14 @@ export type CostingRequest = {
 
 type Props = {
   draft: ReturnType<typeof createScenarioDraft> | null
+  scenarios: Scenario[]
+  loadingScenario: boolean
   onSelect: (scenario: Scenario) => void
   onUpdate: (update: (root: BomNode) => BomNode) => void
   onRun: (request: CostingRequest) => Promise<void>
 }
 
-export default function SubmissionInputFlow({ draft, onSelect, onUpdate, onRun }: Props) {
+export default function SubmissionInputFlow({ draft, scenarios, loadingScenario, onSelect, onUpdate, onRun }: Props) {
   const [selectedId, setSelectedId] = useState('BIKE-FRAME')
   const [aiInstructions, setAiInstructions] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -102,7 +104,7 @@ export default function SubmissionInputFlow({ draft, onSelect, onUpdate, onRun }
         })}
       </div>
       <p role="status" className="sr-only">
-        {draft && `${draft.proposed.part_name} · Rev ${draft.baseline.revision} → Rev ${draft.proposed.revision} draft loaded`}
+        {loadingScenario ? 'Loading scenario…' : draft && `${draft.proposed.part_name} · Rev ${draft.baseline.revision} → Rev ${draft.proposed.revision} draft loaded`}
       </p>
       <div className="grid items-start gap-[21px] lg:grid-cols-2">
         <div className="grid min-w-0 gap-4">

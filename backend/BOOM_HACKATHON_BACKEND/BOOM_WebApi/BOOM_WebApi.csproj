@@ -2,6 +2,10 @@
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
     <Content Update="Data/scenarios.json" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <ProjectReference Include="../Application/BOOM_PART.UseCase/BOOM_PART.UseCase.csproj" />
     <ProjectReference Include="../Application/BOOM_PIPELINE.UseCase/BOOM_PIPELINE.UseCase.csproj" />
     <ProjectReference Include="../Infrastructure/DatabaseContext/DatabaseContext.csproj" />

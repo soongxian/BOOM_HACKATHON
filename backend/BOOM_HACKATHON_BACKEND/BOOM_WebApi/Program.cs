@@ -3,7 +3,6 @@ using BOOM_HACKATHON_BACKEND.Application.Parts;
 using BOOM_HACKATHON_BACKEND.Application.Pipeline;
 using BOOM_HACKATHON_BACKEND.Infrastructure;
 using BOOM_WebApi;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,7 +13,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddAuthorization();
 builder.Services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(GetPartsHandler).Assembly));
 builder.Services.AddDbContext<MainDatabaseContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DbContext") ?? "Host=localhost;Database=boom"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DbContext")));
 builder.Services.AddScoped(typeof(IRepositoryBase<>), typeof(AppRepository<>));
 builder.Services.AddScoped<IPipelineStore, PipelineStore>();
 builder.Services.AddHttpClient<AiClient>(client => client.Timeout = Timeout.InfiniteTimeSpan);

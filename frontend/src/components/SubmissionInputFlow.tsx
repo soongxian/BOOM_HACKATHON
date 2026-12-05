@@ -227,7 +227,7 @@ export default function SubmissionInputFlow({ draft, scenarios: cards, loadingSc
           </p>
         </div>
       </div>
-      <nav aria-label="Choose a bicycle scenario" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <nav aria-label="Choose a bicycle scenario" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {scenarios.map((scenario) => {
           const selected = activeScenarioId === scenario.scenario_id
           const outcomeColor = {

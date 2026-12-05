@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { test } from 'node:test'
+import { AxiosError } from 'axios'
+
+const source = new URL('../src/', import.meta.url)
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('@/')) return nextResolve(new URL(specifier.slice(2) + '.ts', source).href, context)
+    if (specifier.startsWith('.') && context.parentURL?.startsWith(source.href) && !/\.[cm]?[jt]sx?$/.test(specifier)) {
+      return nextResolve(specifier + '.ts', context)
+    }
+    return nextResolve(specifier, context)
+  },
+})
+
+const { bicycle } = await import('../src/mock/data/everydayProducts.ts')
+const { scenarios, createScenarioDraft } = await import('../src/mock/data/scenarios.ts')
+const { estimateCost } = await import('../src/mock/costing/engine.ts')
+const { demoSnapshots } = await import('../src/mock/pipeline/demo.ts')
+const { flattenBom, parseNonnegative, updatePart } = await import('../src/utils/productInteraction.ts')
+const { reviewChanges } = await import('../src/utils/changeReview.ts')
+const { resolvePatch } = await import('../src/utils/analysisPatches.ts')
+const { unreachable } = await import('../src/api/client.ts')
+const { csvSample, jsonSample, parseErpBom } = await import('../src/utils/erpImport.ts')
+
+const part = (root, id) => flattenBom(root).find((node) => node.part_id === id)
+const frame = (root) => part(root, 'BIKE-FRAME')
+const hub = (root) => part(root, 'BIKE-HUB')
+
+test('draft and edits keep approved BOM and fixture immutable', () => {
+  const draft = createScenarioDraft(scenarios[5])
+  const original = structuredClone(draft.baseline)
+  const changed = updatePart(draft.proposed, 'BIKE-BEARING', (node) => ({ ...node, unit_price: 1.25 }))
+  assert.deepEqual(draft.baseline, original)
+  assert.deepEqual(bicycle, original)
+  assert.equal(hub(changed).children[0], hub(draft.proposed).children[0])
+  assert.equal(part(draft.proposed, 'BIKE-BEARING').unit_price, 0.60)
+  assert.equal(part(changed, 'BIKE-BEARING').unit_price, 1.25)
+})
+
+test('axle and bearing keep distinct IDs through nested selection and updates', () => {
+  const axle = part(bicycle, 'BIKE-AXLE')
+  const bearing = part(bicycle, 'BIKE-BEARING')
+  assert.equal(axle, hub(bicycle).children[0])
+  assert.equal(bearing, hub(bicycle).children[1])
+  const changed = updatePart(bicycle, axle.part_id, (node) => ({ ...node, qty_per: 3 }))
+  assert.equal(part(changed, axle.part_id).qty_per, 3)
+  assert.equal(part(changed, bearing.part_id), bearing)
+})
+
+test('material selection preserves supplier price and production time', () => {
+  const changed = updatePart(bicycle, 'BIKE-FRAME', (node) => ({ ...node, material_spec: 'aluminium alloy' }))
+  assert.deepEqual(frame(changed), { ...frame(bicycle), material_spec: 'aluminium alloy' })
+  assert.equal(changed.routing_steps, bicycle.routing_steps)
+  assert.equal(estimateCost(changed), estimateCost(bicycle))
+})
+
+test('undo restores one field and preserves unrelated labour', () => {
+  const { baseline, proposed } = createScenarioDraft(scenarios[2])
+  const price = reviewChanges(baseline, proposed).find((change) => change.field === 'unit_price')
+  const undone = price.undo(proposed)
+  assert.equal(frame(undone).unit_price, 55)
+  assert.equal(undone.routing_steps[0].labour_minutes, 60)
+  assert.equal(frame(proposed).unit_price, 50)
+  assert.equal(baseline.routing_steps[0].labour_minutes, 18)
+})
+
+test('numeric commit rejects empty, negative and nonfinite text, and accepts exact values', () => {
+  for (const text of ['', ' ', '-0.01', 'Infinity', '1e999', 'N/A']) assert.equal(parseNonnegative(text), undefined)
+  assert.equal(parseNonnegative('0'), 0)
+  assert.equal(parseNonnegative('101.037'), 101.037)
+})
+
+test('suggestion targets only the matching operation on the named nested part', () => {
+  const patch = resolvePatch(bicycle, { entity_id: 'BIKE-HUB', target_type: 'routing', op_seq: 10, field: 'run_time_min', patch: { value: 3 } })
+  assert.ok(patch)
+  const edited = patch.apply(bicycle)
+  assert.equal(hub(edited).routing_steps[0].labour_minutes, 3)
+  assert.equal(edited.children[1].routing_steps[0].labour_minutes, 5)
+  assert.equal(edited.routing_steps[0].labour_minutes, 18)
+  assert.equal(hub(bicycle).routing_steps[0].labour_minutes, 1)
+  assert.equal(resolvePatch(bicycle, { entity_id: 'BIKE-HUB', op_seq: 99, field: 'run_time_min', patch: { value: 3 } }), null)
+})
+
+for (const [name, root, expected] of [
+  ['baseline', bicycle, '235.55'],
+  ['hidden cost', scenarios[2].proposed, '249.03'],
+  ['freight', scenarios[3].proposed, '273.55'],
+  ['routine', scenarios[4].proposed, '236.05'],
+]) {
+  test(name + ' estimate is ' + expected, () => assert.equal(estimateCost(root)?.toFixed(2), expected))
+}
+
+test('negative bearing quantity blocks hard checks and removes the estimate', () => {
+  const { baseline, proposed } = scenarios[0]
+  const request = { title: 'Bicycle', submitted_by: 'Tester', department: 'Engineering', change_notes: '',
+    materiality_threshold_pct: 5, use_cached_ai: true, baseline, proposed }
+  assert.equal(estimateCost(proposed), null)
+  const final = demoSnapshots(request).at(-1)
+  assert.equal(final.status, 'BLOCKED_HARD_RULE')
+  assert.equal(final.hard_rule_violations[0].part_id, 'BIKE-BEARING')
+  assert.equal(final.ai_semantic_result, undefined)
+})
+
+test('only transport failures trigger offline mode, including explicitly marked proxy failures', () => {
+  const response = (status, headers = {}) => new AxiosError('response error', undefined, undefined, undefined, { status, headers })
+  assert.equal(unreachable(new AxiosError('Network Error', 'ERR_NETWORK')), true)
+  assert.equal(unreachable(response(503, { 'x-boom-api-unreachable': '1' })), true)
+  for (const status of [400, 409, 422, 500, 502, 503]) assert.equal(unreachable(response(status)), false)
+})
+
+test('CSV and JSON retain the same nested assembly, even with CSV rows out of order', () => {
+  const [header, ...rows] = csvSample.split('\n')
+  const csv = parseErpBom([header, ...rows.reverse()].join('\n'), 'CSV')
+  assert.deepEqual(csv, parseErpBom(jsonSample, 'JSON'))
+  assert.equal(csv.children[0].children[0].part_id, 'DEMO-BOLT')
+  assert.equal(estimateCost(csv), 2)
+})
+
+test('ERP import rejects missing parents, duplicate siblings, cycles, and invalid numbers', () => {
+  assert.throws(() => parseErpBom(csvSample.replace('DEMO-MODULE,DEMO-BOLT', 'MISSING,DEMO-BOLT'), 'CSV'), /Missing parent MISSING/)
+  assert.throws(() => parseErpBom(csvSample + '\n' + csvSample.split('\n').at(-1), 'CSV'), /Duplicate sibling/)
+  assert.throws(() => parseErpBom(csvSample.replace(',DEMO-ASSY,', 'DEMO-BOLT,DEMO-ASSY,'), 'CSV'), /Cycle/)
+  assert.throws(() => parseErpBom(csvSample.replace('0.25', '-1'), 'CSV'), /unit_price.*nonnegative/)
+  assert.throws(() => parseErpBom(jsonSample.replace('"qty_per": 4', '"qty_per": "4"'), 'JSON'), /qty_per.*nonnegative/)
+})

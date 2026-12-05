@@ -1,6 +1,5 @@
-import { flattenBom } from '@/components/BomBreakdown'
 import type { BomNode, RoutingStep } from '@/mock/data/everydayProducts'
-import { parseNonnegative, updateOperation, updatePart } from '@/utils/productInteraction'
+import { flattenBom, parseNonnegative, updateOperation, updatePart } from '@/utils/productInteraction'
 
 export const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}

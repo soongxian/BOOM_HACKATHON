@@ -103,6 +103,24 @@ export function useWorkspace() {
     })
   }
 
+  function importPair(baseline: BomNode, proposed: BomNode) {
+    active.current?.abort()
+    scenarioRequest.current?.abort()
+    mutationRequest.current?.abort()
+    retry.current = null
+    setDraft({ scenarioId: 'erp-import', baseline, proposed })
+    setSubmission(null)
+    setRequested(false)
+    setConnection('Disconnected')
+    setLastProgress(undefined)
+    setError('')
+    setRunning(false)
+    setDeciding(false)
+    setLoadingScenario(false)
+    setMutating(false)
+    setMutations([])
+  }
+
   function track(initial: Submission, url: string | undefined, controller: AbortController) {
     const id = initial.submission_id
     let latest = initial
@@ -370,7 +388,7 @@ export function useWorkspace() {
   }) : scenarios
 
   return {
-    backend, cards, draft, selectScenario, loadingScenario, updateDraft, requested, submission,
+    backend, cards, draft, selectScenario, loadingScenario, updateDraft, importPair, requested, submission,
     connection, lastProgress, error, running, deciding, decide, run, reset, loadAudit,
     audit: [...demoAudit, ...audit], auditLoading, auditError, mutations, mutating, injectChanges, applyAnalysisPatches,
     canRetry: Boolean(retry.current) && !running && !deciding && !mutating,

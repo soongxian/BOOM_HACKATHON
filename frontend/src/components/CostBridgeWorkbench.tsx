@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui'
 import { usd } from '@/components/NumberField'
+import Disclosure from '@/components/Disclosure'
 import { calculateBridge, varianceFields } from '@/mock/costing/bridge'
 import { pillars } from '@/mock/costing/engine'
 import { label, list, record } from '@/utils/analysisPatches'
@@ -117,8 +118,7 @@ export default function CostBridgeWorkbench({ submission }: { submission: Submis
           }] : []
         })
         return (
-          <details key={key} className="rounded-lg border border-line p-3">
-            <summary className="cursor-pointer text-sm font-medium">{name} drill-down ({rows.length})</summary>
+          <Disclosure key={key} label={`${name} drill-down (${rows.length})`} className="rounded-lg border border-line p-3">
             {rows.length ? <div className="mt-2 overflow-auto">
               <table className="w-full text-left text-xs">
                 <thead><tr><th>Entity</th><th>Change</th><th className="text-right">Approved</th><th className="text-right">Proposed</th><th className="text-right">Delta</th></tr></thead>
@@ -130,7 +130,7 @@ export default function CostBridgeWorkbench({ submission }: { submission: Submis
                 </tr>)}</tbody>
               </table>
             </div> : <p className="mt-2 text-xs text-product">No cost differences in this category.</p>}
-          </details>
+          </Disclosure>
         )
       })}
     </Card>

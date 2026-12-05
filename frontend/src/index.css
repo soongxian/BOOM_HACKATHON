@@ -26,3 +26,29 @@ body {
 
 h1, h2, h3 { font-family: var(--font-heading); }
 .money { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+  outline: 3px solid #9BB3FA !important;
+  outline-offset: 2px;
+}
+
+:is(button, input, select, textarea):disabled { opacity: 0.55; }
+
+:is(button, summary, input, select, textarea) {
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+
+.pipeline-edge-running {
+  stroke-dasharray: 6 4;
+  animation: pipeline-edge 0.8s linear infinite;
+}
+
+@keyframes pipeline-edge { to { stroke-dashoffset: -20; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

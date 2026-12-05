@@ -1,7 +1,7 @@
 import axios from 'axios'
 import type { BomNode } from '@/mock/data/everydayProducts'
 
-const baseURL = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') || ''
+const baseURL = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') || ''
 const http = axios.create({ baseURL, timeout: 10000, headers: { Accept: 'application/json' } })
 
 export type SubmissionRequest = {

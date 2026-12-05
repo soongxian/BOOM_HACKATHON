@@ -1,6 +1,6 @@
 import type { FinanceAction, Submission, SubmissionRequest } from '@/api/client'
 import { estimateCost } from '@/mock/costing/engine'
-import { flattenBom } from '@/components/BomBreakdown'
+import { flattenBom } from '@/utils/productInteraction'
 
 export function demoSnapshots(request: SubmissionRequest): Submission[] {
   const root: Submission = {

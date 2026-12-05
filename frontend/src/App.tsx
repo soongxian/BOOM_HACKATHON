@@ -140,7 +140,10 @@ export default function App() {
                 </div>
                 {workbenchTab === 'configure' ? (
                   <SubmissionInputFlow draft={workspace.draft} scenarios={workspace.cards} loadingScenario={workspace.loadingScenario}
-                    onSelect={workspace.selectScenario} onUpdate={workspace.updateDraft} onRun={submitCosting} />
+                    onSelect={workspace.selectScenario} onUpdate={workspace.updateDraft}
+                    onImport={workspace.importPair} onRun={submitCosting}
+                    pipelineRunning={workspace.running || Boolean(workspace.submission &&
+                      ['QUEUED', 'HARD_PASSED', 'AI_PASSED', 'COSTED', 'INVESTIGATED'].includes(workspace.submission.status))} />
                 ) : (
                   <PipelineAnalysis submission={workspace.submission} connection={workspace.connection} lastProgress={workspace.lastProgress}
                     running={workspace.running} deciding={workspace.deciding} mutating={workspace.mutating} mutations={workspace.mutations}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Badge, Button, Card } from '@/components/ui'
+import Disclosure from '@/components/Disclosure'
 import { deltaColor, signedMoney } from '@/components/CostBridgeWorkbench'
 import { label, record } from '@/utils/analysisPatches'
 import { api, errorMessage, type AuditEntry } from '@/api/client'
@@ -31,14 +32,13 @@ function SubmissionEvidence({ id, embedded }: { id: string; embedded: unknown })
   }
   if (!evidence && (!id || id.startsWith('demo-'))) return '—'
   return (
-    <details onToggle={(event) => { if (event.currentTarget.open && !evidence && !loading && !error) void load() }}>
-      <summary className="cursor-pointer text-accent">Submission evidence</summary>
+    <Disclosure label="Submission evidence" onToggle={(event) => { if (event.currentTarget.open && !evidence && !loading && !error) void load() }}>
       {loading && <p role="status">Loading evidence…</p>}
       {error && <div className="space-y-1"><p role="alert" className="text-red-700">{error}</p>
         <Button onClick={() => void load()}>Retry</Button></div>}
       {Boolean(evidence) &&
         <pre className="mt-1 max-h-52 w-56 overflow-auto whitespace-pre-wrap break-all rounded bg-frame p-2">{JSON.stringify(evidence, null, 2)}</pre>}
-    </details>
+    </Disclosure>
   )
 }
 

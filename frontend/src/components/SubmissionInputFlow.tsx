@@ -1,9 +1,17 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import { Badge } from '@/components/ui'
-import BomBreakdown from '@/components/BomBreakdown'
+import { Badge, Label } from '@/components/ui'
+import { ChangeReview, SubmitBar } from '@/components/CostingReview'
+import { DraftImports } from '@/components/DraftImports'
+import IndustrialFlowCanvas from '@/components/IndustrialFlowCanvas'
+import { reviewChanges } from '@/utils/changeReview'
+import { estimateCost } from '@/mock/costing/engine'
+import BomBreakdown, { flattenBom } from '@/components/BomBreakdown'
+import ManufacturingSettings from '@/components/ManufacturingSettings'
+import PartEditor from '@/components/PartEditor'
 import ProductScene, { BicycleDrawing } from '@/components/ProductScene'
-import { bicycle } from '@/mock/data/everydayProducts'
+import { bicycle, type BomNode } from '@/mock/data/everydayProducts'
+import { updatePart } from '@/utils/productInteraction'
 import { scenarios, type Scenario, type createScenarioDraft } from '@/mock/data/scenarios'
 
 const outcomeColors = {
@@ -13,14 +21,50 @@ const outcomeColors = {
   blue: 'border-blue-100 bg-blue-50 text-blue-800',
 }
 
+export type CostingRequest = {
+  baseline: BomNode
+  proposed: BomNode
+  scenarioId: string
+  aiInstructions: string
+}
+
 type Props = {
   draft: ReturnType<typeof createScenarioDraft> | null
   onSelect: (scenario: Scenario) => void
+  onUpdate: (update: (root: BomNode) => BomNode) => void
+  onRun: (request: CostingRequest) => Promise<void>
 }
 
-export default function SubmissionInputFlow({ draft, onSelect }: Props) {
+export default function SubmissionInputFlow({ draft, onSelect, onUpdate, onRun }: Props) {
   const [selectedId, setSelectedId] = useState('BIKE-FRAME')
+  const [aiInstructions, setAiInstructions] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
   const root = draft?.proposed ?? bicycle
+  const baseline = draft?.baseline ?? bicycle
+  const part = flattenBom(root).find((node) => node.part_id === selectedId)
+  const approved = flattenBom(baseline).find((node) => node.part_id === selectedId)
+  const scenario = scenarios.find(({ id }) => id === draft?.scenarioId)
+  const scenarioMaterial = scenario && flattenBom(scenario.proposed).find((node) => node.part_id === selectedId)?.material_spec
+  const changes = reviewChanges(baseline, root)
+
+  async function runCosting() {
+    if (submitting) return
+    setError('')
+    setSubmitting(true)
+    try {
+      await onRun({
+        baseline: structuredClone(baseline),
+        proposed: structuredClone({ ...root, revision: draft ? root.revision : 'B' }),
+        scenarioId: draft?.scenarioId ?? 'bicycle-custom',
+        aiInstructions: aiInstructions.trim(),
+      })
+    } catch {
+      setError('Costing could not be submitted. Try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
     <section aria-labelledby="configure-heading" className="space-y-4">
@@ -61,9 +105,38 @@ export default function SubmissionInputFlow({ draft, onSelect }: Props) {
         {draft && `${draft.proposed.part_name} · Rev ${draft.baseline.revision} → Rev ${draft.proposed.revision} draft loaded`}
       </p>
       <div className="grid items-start gap-[21px] lg:grid-cols-2">
-        <ProductScene root={root} selectedId={selectedId} onSelect={setSelectedId} />
-        <BomBreakdown root={root} selectedId={selectedId} onSelect={setSelectedId} />
+        <div className="grid min-w-0 gap-4">
+          <ProductScene root={root} selectedId={selectedId} onSelect={setSelectedId} />
+          <BomBreakdown root={root} selectedId={selectedId} onSelect={setSelectedId} />
+        </div>
+        {part && approved && (
+          <PartEditor key={selectedId + ':' + (draft?.scenarioId ?? 'bicycle-custom')} part={part} approved={approved} scenarioMaterial={scenarioMaterial}
+            onChange={(change) => onUpdate((current) =>
+              updatePart(current, selectedId, (node) => ({ ...node, ...change })))} />
+        )}
       </div>
+      <ManufacturingSettings root={root} baseline={baseline} onUpdate={onUpdate} />
+      <ChangeReview changes={changes} onUpdate={onUpdate}
+        onRestore={() => onUpdate((current) => ({ ...structuredClone(baseline), revision: current.revision }))} />
+      <details className="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-6">
+        <summary className="cursor-pointer font-heading font-semibold focus-visible:outline-2 focus-visible:outline-accent">
+          Engineering editor &amp; imports
+        </summary>
+        <p className="mt-1 mb-4 text-sm text-product">Full flow canvas, technical fields, JSON / CSV and AI instructions.</p>
+        <div className="grid min-w-0 gap-4">
+          <IndustrialFlowCanvas root={root} baseline={baseline} changes={changes}
+            onUpdate={onUpdate} onRun={runCosting} submitting={submitting} />
+          <DraftImports root={root} onUpdate={onUpdate} />
+          <div className="grid gap-2">
+            <Label htmlFor="costing-ai-instructions">AI instructions</Label>
+            <textarea id="costing-ai-instructions" value={aiInstructions}
+              onChange={(event) => setAiInstructions(event.target.value)}
+              className="min-h-20 w-full rounded-lg border border-line p-3 text-sm" />
+          </div>
+        </div>
+      </details>
+      <SubmitBar approved={estimateCost(baseline)} proposed={estimateCost(root)} onRun={runCosting} submitting={submitting} />
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </section>
   )
 }

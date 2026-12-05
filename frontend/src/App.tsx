@@ -2,8 +2,13 @@ import { useState } from 'react'
 import { ClipboardCheck, FlaskConical, Layers3, Menu, RotateCcw, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { Button, Card, Input, Label } from '@/components/ui'
-import SubmissionInputFlow from '@/components/SubmissionInputFlow'
-import { createScenarioDraft } from '@/mock/data/scenarios'
+import SubmissionInputFlow, { type CostingRequest } from '@/components/SubmissionInputFlow'
+import { estimateCost } from '@/mock/costing/engine'
+import { usd } from '@/components/NumberField'
+import { createScenarioDraft, scenarios } from '@/mock/data/scenarios'
+import type { BomNode } from '@/mock/data/everydayProducts'
+
+const customScenario = scenarios.find((scenario) => scenario.id === 'bicycle-custom')!
 
 const views = [
   { name: 'Workbench', icon: Layers3 },
@@ -40,9 +45,22 @@ export default function App() {
   const [view, setView] = useState<View>('Workbench')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [threshold, setThreshold] = useState('5')
-  const [submission, setSubmission] = useState<object | null>(null)
+  const [submission, setSubmission] = useState<CostingRequest | null>(null)
   const [draft, setDraft] = useState<ReturnType<typeof createScenarioDraft> | null>(null)
   const [workbenchTab, setWorkbenchTab] = useState<'configure' | 'results'>('configure')
+  const submittedEstimate = submission ? estimateCost(submission.proposed) : null
+
+  async function submitLocalCosting(request: CostingRequest) {
+    setSubmission(request)
+    setWorkbenchTab('results')
+  }
+
+  function updateDraft(update: (root: BomNode) => BomNode) {
+    setDraft((current) => {
+      const working = current ?? createScenarioDraft(customScenario)
+      return { ...working, proposed: update(working.proposed) }
+    })
+  }
 
   function navigate(nextView: View) {
     setView(nextView)
@@ -125,11 +143,14 @@ export default function App() {
                   </Button>
                 </div>
                 {workbenchTab === 'configure' ? (
-                  <SubmissionInputFlow draft={draft} onSelect={(scenario) => setDraft(createScenarioDraft(scenario))} />
+                  <SubmissionInputFlow draft={draft} onSelect={(scenario) => setDraft(createScenarioDraft(scenario))}
+                    onUpdate={updateDraft} onRun={submitLocalCosting} />
                 ) : (
                   <Card>
                     <h1 className="text-2xl font-bold">Review &amp; results</h1>
-                    <p className="mt-2 text-sm text-muted">Review the submitted engineering change here.</p>
+                    <p className="mt-2 text-sm text-product">
+                      Local estimate: {submittedEstimate === null ? 'Unavailable for this draft' : usd.format(submittedEstimate)}.
+                    </p>
                   </Card>
                 )}
               </>

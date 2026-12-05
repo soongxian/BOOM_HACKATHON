@@ -24,14 +24,14 @@ export type BomNode = {
   children: BomNode[]
   routing_steps: RoutingStep[]
   warehouse: {
-    type: 'STANDARD'
+    type: string
     storage_days: number
     monthly_storage_per_unit: number
     handling_per_unit: number
     packaging_per_unit: number
   } | null
   logistics: {
-    mode: 'TRUCK'
+    mode: string
     supplier: string
     freight_per_shipment: number
     shipment_lot_size: number
@@ -96,3 +96,4 @@ export const bicycle: BomNode = {
     shipment_lot_size: 100, duty_rate: 0, insurance_per_unit: 0.10,
   },
 }
+

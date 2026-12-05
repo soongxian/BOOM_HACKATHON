@@ -61,3 +61,8 @@ Use one stable `node_id` per BOM node and leave `parent_node_id` empty for the s
 ## Current security and deployment boundary
 
 The API currently has no authentication scheme or endpoint authorization policy, matching the inspected architecture documentation. Protect finance decisions and other routes at a trusted gateway until an application identity and authorization contract is selected. Database migrations, provider data-retention policies, and production secret storage must be configured for the deployment environment.
+
+## EFCore
+
+dotnet ef migrations add InitialCreate --project Infrastructure\DatabaseContext\DatabaseContext.csproj --startup-project BOOM_WebApi\BOOM_WebApi.csproj --context MainDatabaseContext
+dotnet ef database update --project Infrastructure\DatabaseContext\DatabaseContext.csproj --startup-project BOOM_WebApi\BOOM_WebApi.csproj --context MainDatabaseContext

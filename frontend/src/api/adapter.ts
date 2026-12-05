@@ -28,6 +28,10 @@ export function isTerminal(status: Status) {
   return progress[status] === 6
 }
 
+export function isProcessingComplete(status: Status) {
+  return status === 'AWAITING_FINANCE' || isTerminal(status)
+}
+
 export function snapshot(value: unknown, id: string): Submission | undefined {
   if (!value || typeof value !== 'object') return undefined
   const raw = value as Submission & {

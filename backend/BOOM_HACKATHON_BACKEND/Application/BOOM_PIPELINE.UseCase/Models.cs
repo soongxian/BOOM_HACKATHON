@@ -261,7 +261,12 @@ public sealed record AuditRecord(
     string Decision,
     string? Comment,
     decimal SnapshotDelta,
-    DateTime DecidedAt);
+    DateTime DecidedAt)
+{
+    public string? Title { get; init; }
+    public decimal? CostDeltaPct { get; init; }
+    public string? RiskLevel { get; init; }
+}
 
 public sealed record DecisionRequest(string? Action, string? Actor, string? Comment);
 

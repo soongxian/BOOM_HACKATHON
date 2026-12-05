@@ -113,10 +113,26 @@ public sealed class PipelineStore(MainDatabaseContext dbContext) : IPipelineStor
 
     public async Task<IReadOnlyList<AuditRecord>> GetAuditLogsAsync(CancellationToken cancellationToken)
     {
-        return await dbContext.AUDIT_LOGS.AsNoTracking().OrderByDescending(x => x.DECIDED_AT)
-            .Select(x => new AuditRecord(x.ID, x.SUBMISSION_ID, x.REVIEWER_NAME, x.DECISION, x.COMMENT,
-                x.SNAPSHOT_DELTA, x.DECIDED_AT))
+        var rows = await (from audit in dbContext.AUDIT_LOGS.AsNoTracking()
+                join submission in dbContext.PIPELINE_SUBMISSIONS.AsNoTracking()
+                    on audit.SUBMISSION_ID equals submission.ID into submissions
+                from submission in submissions.DefaultIfEmpty()
+                orderby audit.DECIDED_AT descending
+                select new { Audit = audit, Submission = submission })
             .ToArrayAsync(cancellationToken);
+
+        return rows.Select(row =>
+        {
+            var audit = row.Audit;
+            var state = row.Submission is null ? null : Deserialize(row.Submission);
+            return new AuditRecord(audit.ID, audit.SUBMISSION_ID, audit.REVIEWER_NAME, audit.DECISION,
+                audit.COMMENT, audit.SNAPSHOT_DELTA, audit.DECIDED_AT)
+            {
+                Title = state?.Title ?? state?.Proposed.PartName,
+                CostDeltaPct = state?.Cost?.CostDeltaPct,
+                RiskLevel = state?.InvestigationReport?.RiskLevel
+            };
+        }).ToArray();
     }
 
     public async Task<(string Kind, SubmissionState? State)> DecideAsync(Guid submissionId, string actor, string action,

@@ -17,7 +17,7 @@ export default function AiVariancePanel({ submission, offline, busy, onApply }: 
   submission: Submission
   offline: boolean
   busy: boolean
-  onApply: (patches: DraftPatch[]) => void
+  onApply?: (patches: DraftPatch[]) => void
 }) {
   const [selected, setSelected] = useState<string[]>([])
   if (!submission.ai_variance_report) return null
@@ -46,7 +46,12 @@ export default function AiVariancePanel({ submission, offline, busy, onApply }: 
       {label(report.model_used) && <p className="text-xs text-product">Model: {label(report.model_used)}</p>}
       <p className="text-sm">{highlighted(label(report.executive_summary ?? submission.ai_variance_report))}</p>
       {sections.map(([name, values]) => {
-        const rows = list(values).map(label).filter(Boolean)
+        const rows = list(values).map((value) => {
+          const item = record(value)
+          const text = label(value)
+          const impact = typeof item.impact === 'number' && Number.isFinite(item.impact) ? signedMoney(item.impact) : ''
+          return name === 'Root causes' ? [label(item.entity_id), text, impact && `Impact: ${impact}`].filter(Boolean).join(' · ') : text
+        }).filter(Boolean)
         return rows.length ? <div key={name}><h3 className="text-sm font-semibold">{name}</h3>
           <ul className="ml-5 list-disc text-sm text-product">{rows.map((text, i) => <li key={i}>{highlighted(text)}</li>)}</ul>
         </div> : null
@@ -55,25 +60,28 @@ export default function AiVariancePanel({ submission, offline, busy, onApply }: 
       {suggestions.length > 0 && (
         <section className="space-y-2 border-t border-line pt-3">
           <h3 className="text-sm font-semibold">Value suggestions</h3>
-          {suggestions.map(({ item, key, patch }) => (
-            <article className="rounded-lg border border-line p-3 text-sm" key={key}>
-              <label className="flex items-start gap-2 font-medium">
+          {suggestions.map(({ item, key, patch }) => {
+            const title = [item.entity_id, item.target_type, item.op_seq === undefined ? undefined : 'Op ' + label(item.op_seq), item.field].map(label).filter(Boolean).join(' · ') || 'Suggestion'
+            return <article className="rounded-lg border border-line p-3 text-sm" key={key}>
+              {onApply ? <label className="flex items-start gap-2 font-medium">
                 <input type="checkbox" checked={selected.includes(key)} disabled={!patch || busy}
                   onChange={(event) => setSelected((current) => event.target.checked ? [...current, key] : current.filter((id) => id !== key))} />
-                {[item.entity_id, item.target_type, item.op_seq === undefined ? undefined : 'Op ' + label(item.op_seq), item.field].map(label).filter(Boolean).join(' · ') || 'Suggestion'}
-              </label>
+                {title}
+              </label> : <p className="font-medium">{title}</p>}
               <p className="mt-1 break-words text-product">{label(item.current_value) || '—'} → {label(item.suggested_value) || '—'}</p>
               {label(item.rationale) && <p className="text-product">{label(item.rationale)}</p>}
               {typeof item.estimated_delta_per_unit === 'number' && Number.isFinite(item.estimated_delta_per_unit) &&
                 <p className="text-product">Reported estimate per unit: <span className="money">{signedMoney(item.estimated_delta_per_unit)}</span></p>}
-              {patch && <Button className="mt-2" disabled={busy} onClick={() => onApply([patch])}>Apply suggestion</Button>}
+              {onApply && patch && <Button className="mt-2" disabled={busy} onClick={() => onApply([patch])}>Apply suggestion</Button>}
             </article>
-          ))}
-          <p className="text-xs text-product">The what-if uses the current manufacturing plan and selected patches. Confirm supplier quotes before acting.</p>
-          {patches.length > 0 && <p role="status" className="text-sm">
+          })}
+          {onApply && <>
+            <p className="text-xs text-product">The what-if uses the current manufacturing plan and selected patches. Confirm supplier quotes before acting.</p>
+            {patches.length > 0 && <p role="status" className="text-sm">
             Local what-if: <span className="money">{before === null || after === null ? 'Unavailable' : usd.format(before) + ' → ' + usd.format(after) + ' (' + signedMoney(after - before) + ')'}</span>
           </p>}
-          <Button variant="primary" disabled={busy || !patches.length} onClick={() => onApply(patches)}>Apply selected</Button>
+            <Button variant="primary" disabled={busy || !patches.length} onClick={() => onApply(patches)}>Apply selected</Button>
+          </>}
         </section>
       )}
     </Card>

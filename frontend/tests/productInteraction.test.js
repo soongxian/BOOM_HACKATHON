@@ -143,3 +143,74 @@ test('tracking ends at finance review without making finance decisions terminal 
     assert.equal(acceptSnapshot(decision, awaiting), decision)
   }
 })
+
+
+const { auditSummary, evidenceCosts, evidenceVariance, evidenceStages, evidenceChanges } = await import('../src/utils/auditEvidence.ts')
+
+test('audit report uses recorded backend amounts and displays finance metadata', () => {
+  const variance = { old_standard_cost: 100, new_standard_cost: 112, cost_delta: 12, cost_delta_pct: 12,
+    price_variance: 9, labor_variance: 3, reconciliation_residual: 0 }
+  assert.deepEqual(evidenceCosts(variance), { baseline: 100, proposed: 112, delta: 12, pct: 12 })
+  assert.deepEqual(evidenceVariance(variance), [{ name: 'Price', value: 9 }, { name: 'Labour', value: 3 }, { name: 'Reconciliation residual', value: 0 }])
+  const summary = auditSummary({ submission_id: '123', title: 'Bicycle B', reviewer_name: 'Alex', decision: 'APPROVE', delta: 12, cost_delta_pct: 12, risk_level: 'MEDIUM' })
+  assert.equal(summary.status, 'Approved')
+  assert.equal(summary.title, 'Bicycle B')
+  assert.equal(summary.reviewer, 'Alex')
+  assert.equal(summary.risk, 'MEDIUM')
+  assert.equal(summary.pct, 12)
+  assert.equal(auditSummary({ submission_id: 'old-log', decision: 'REJECT', delta: 0 }).status, 'Rejected')
+  assert.equal(evidenceCosts({ baseline_total: 0, proposed_total: 10, delta_pct: null }).pct, undefined)
+})
+
+test('audit BOM changes include scalar differences, structural changes and revision changes', () => {
+  const baseline = structuredClone(bicycle)
+  const proposed = structuredClone(baseline)
+  proposed.revision = 'B'
+  const frame = proposed.children.find((node) => node.part_id === 'BIKE-FRAME')
+  frame.unit_price = 65
+  const removed = proposed.children.pop()
+  proposed.children.push({ ...structuredClone(removed), part_id: 'NEW-PART', part_name: 'New part' })
+  const changes = evidenceChanges(baseline, proposed)
+  assert.ok(changes.some((row) => row.field === 'Revision' && row.before === 'A' && row.after === 'B'))
+  assert.ok(changes.some((row) => row.field === 'Unit price' && row.before === '$55.00' && row.after === '$65.00'))
+  assert.ok(changes.some((row) => row.kind === 'Added' && row.component.includes('NEW-PART')))
+  assert.ok(changes.some((row) => row.kind === 'Removed' && row.component.includes(removed.part_id)))
+  assert.deepEqual(evidenceChanges(baseline, baseline), [])
+})
+
+const { buildEvidenceReportPdf } = await import('../src/utils/auditEvidencePdf.ts')
+
+test('audit export creates a complete PDF and treats supplied markup as text', () => {
+  const { baseline, proposed } = scenarios[2]
+  const request = { title: '<script>alert(1)</script>', submitted_by: 'Tester', department: 'Engineering', change_notes: '<b>change</b>', materiality_threshold_pct: 5, use_cached_ai: true, baseline, proposed }
+  const submission = demoSnapshots(request).at(-1)
+  const pdf = Buffer.from(buildEvidenceReportPdf({ submission_id: submission.submission_id, decision: 'APPROVE', reviewer_name: 'Alex & Sarah', comment: '<img src=x>' }, submission))
+  assert.equal(pdf.subarray(0, 4).toString(), '%PDF')
+  assert.ok(pdf.toString('latin1').includes('%%EOF'))
+  const contents = pdf.toString('latin1')
+  for (const heading of ['Overview', 'BOM changes', 'Cost analysis', 'AI and validation review', 'Finance decision', 'Alex & Sarah', '<img src=x>']) assert.ok(contents.includes(heading), heading)
+  assert.ok(!contents.includes('<!doctype html>'))
+})
+
+
+test('audit pipeline marks an unperformed investigation skipped and engineering warnings visible', () => {
+  const request = { materiality_threshold_pct: 5 }
+  const approved = { status: 'APPROVED', request, variance: { cost_delta_pct: 1 }, ai_semantic_result: { status: 'PASS' } }
+  assert.deepEqual(evidenceStages(approved).states, ['passed', 'passed', 'passed', 'skipped', 'passed'])
+  const rejected = { ...approved, status: 'REJECTED', ai_semantic_result: { status: 'WARN' }, ai_variance_report: { risk_level: 'MEDIUM' } }
+  assert.deepEqual(evidenceStages(rejected).states, ['passed', 'warning', 'passed', 'passed', 'blocked'])
+})
+
+
+test('PDF audit export paginates long BOM change tables without dropping rows', () => {
+  const baseline = { ...structuredClone(bicycle), children: [] }
+  baseline.children = Array.from({ length: 80 }, (_, index) => ({ ...structuredClone(bicycle.children[0]), part_id: `PART-${index}`, part_name: `Component ${index}`, children: [] }))
+  const proposed = structuredClone(baseline)
+  proposed.children.forEach((part) => part.unit_price += 1)
+  const request = { title: 'Large BOM', submitted_by: 'Tester', department: 'Engineering', change_notes: '', materiality_threshold_pct: 5, use_cached_ai: true, baseline, proposed }
+  const submission = { submission_id: 'large-audit', status: 'APPROVED', created_at: '2026-12-05T00:00:00Z', request }
+  const pdf = Buffer.from(buildEvidenceReportPdf({ submission_id: submission.submission_id, decision: 'APPROVE' }, submission)).toString('latin1')
+  assert.ok((pdf.match(/\/Type \/Page\b/g) ?? []).length >= 3)
+  assert.ok(pdf.includes('PART-79'))
+  assert.ok(pdf.includes('Page 1 of '))
+})

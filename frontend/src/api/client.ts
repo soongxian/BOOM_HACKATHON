@@ -221,6 +221,8 @@ export const api = {
     (await http.post<{ submission_id: string; ws_url?: string }>('/api/submissions', {
       ...request, baseline: toWireBom(request.baseline), proposed: toWireBom(request.proposed),
     }, { signal })).data,
+  submissionEvidence: async (id: string, signal?: AbortSignal) =>
+    (await http.get<unknown>(submissionPath(id), { signal })).data,
   submission: async (id: string, signal?: AbortSignal) =>
     normalizeSubmission((await http.get<Submission>(submissionPath(id), { signal })).data),
   decide: async (id: string, decision: FinanceAction, signal?: AbortSignal) =>

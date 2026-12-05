@@ -81,18 +81,18 @@ function statusStyle(status: string) {
   return 'text-amber-800'
 }
 
-export default function CostBridgeWorkbench({ submission }: { submission: Submission }) {
+export default function CostBridgeWorkbench({ submission, audit = false }: { submission: Submission; audit?: boolean }) {
   if (!submission.variance) return null
   const wire = record(submission.variance)
   const local = calculateBridge(submission.request.baseline, submission.request.proposed)
   const old = amount(wire.old_standard_cost ?? wire.baseline_total) ?? local?.old.total
   const next = amount(wire.new_standard_cost ?? wire.proposed_total) ?? local?.next.total
   if (old === undefined || next === undefined) return null
-  const delta = amount(wire.total_cost_delta ?? wire.delta) ?? next - old
-  const inputPct = wire.total_cost_delta_pct ?? wire.delta_pct
+  const delta = amount(wire.cost_delta ?? wire.total_cost_delta ?? wire.delta) ?? next - old
+  const inputPct = wire.cost_delta_pct ?? wire.total_cost_delta_pct ?? wire.delta_pct
   const pct = old === 0 ? null : amount(inputPct) ?? delta / old * 100
   const entries = (Object.entries(varianceFields) as [keyof typeof varianceFields, string][])
-    .map(([key, name]): [string, number] => [name, amount(wire[key]) ?? local?.breakdown[key] ?? 0])
+    .map(([key, name]): [string, number] => [name, amount(wire[key.replace(/_total$/, '')] ?? wire[key]) ?? local?.breakdown[key] ?? 0])
   const categories = [
     ['Material', 'material_diffs', 'material'], ['Routing', 'routing_diffs', 'labour'],
     ['Warehouse', 'warehouse_diffs', 'warehouse'], ['Logistics', 'logistics_diffs', 'logistics'],
@@ -101,6 +101,7 @@ export default function CostBridgeWorkbench({ submission }: { submission: Submis
   return (
     <Card className="min-w-0 space-y-4">
       <h2 className="text-xl font-bold">Cost bridge</h2>
+      {audit && <p className="text-xs text-product">Recorded submission costs and variance values are shown when available. Calculated cost pillars and component drill-downs are reconstructed from the saved BOMs.</p>}
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {([['Approved cost', usd.format(old)], ['Proposed cost', usd.format(next)], ['Delta', signedMoney(delta)],
           ['Delta %', pct === null ? '—' : percent.format(pct) + '%']] as const).map(([name, value], i) => (

@@ -177,7 +177,10 @@ public sealed class PipelineController(
             decision = record.Decision,
             comment = record.Comment,
             delta = record.SnapshotDelta,
-            decided_at = record.DecidedAt
+            decided_at = record.DecidedAt,
+            title = record.Title,
+            cost_delta_pct = record.CostDeltaPct,
+            risk_level = record.RiskLevel
         }));
     }
 

@@ -11,7 +11,7 @@ import { estimateCost } from '@/mock/costing/engine'
 import BomBreakdown, { flattenBom } from '@/components/BomBreakdown'
 import ManufacturingSettings from '@/components/ManufacturingSettings'
 import PartEditor from '@/components/PartEditor'
-import ProductScene, { BicycleDrawing } from '@/components/ProductScene'
+import ProductScene from '@/components/ProductScene'
 import { bicycle, type BomNode } from '@/mock/data/everydayProducts'
 import { updatePart } from '@/utils/productInteraction'
 import { type Scenario, type createScenarioDraft } from '@/mock/data/scenarios'
@@ -78,15 +78,16 @@ export default function SubmissionInputFlow({ draft, scenarios, loadingScenario,
     <section aria-labelledby="configure-heading" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-accent">CONFIGURE A CHANGE · SEE THE WHOLE IMPACT</p>
-          <h1 id="configure-heading" className="mt-2 text-2xl font-bold sm:text-3xl">A small change. What happens next?</h1>
+          <h1 id="configure-heading" className="text-2xl font-bold sm:text-3xl">A small change. What happens next?</h1>
           <p className="mt-2 text-sm text-muted">{draft?.scenarioId === 'erp-import'
             ? 'Select a purchased part in the BOM to change its material or supplier price.'
             : 'Pick a bicycle scenario, click a part, and try a new material or supplier price.'}</p>
         </div>
-        <Badge>Example products · illustrative costs in USD</Badge>
       </div>
-      <div role="group" aria-label="Bicycle scenarios" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="sticky top-14 z-30 bg-white">
+        <SubmitBar approved={estimateCost(baseline)} proposed={estimateCost(root)} onRun={runCosting} submitting={submitting} />
+      </div>
+      <div role="group" aria-label="Bicycle scenarios" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {scenarios.map((scenario) => {
           const selected = draft?.scenarioId === scenario.id
           return (
@@ -95,17 +96,12 @@ export default function SubmissionInputFlow({ draft, scenarios, loadingScenario,
               type="button"
               aria-pressed={selected}
               onClick={() => onSelect(scenario)}
-              className={`flex min-w-0 flex-col items-start gap-2 rounded-[9px] border p-3 text-left font-product focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected
+              className={`flex min-w-0 flex-col items-start gap-1.5 rounded-[9px] border p-3 text-left font-product focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected
                 ? 'border-[#7898E1] bg-[#F8FAFF] ring-2 ring-blue-100'
                 : 'border-line bg-white hover:border-[#7898E1]'}`}
             >
-              <span className="flex w-full items-start justify-between gap-1 text-accent">
-                <BicycleDrawing root={scenario.proposed} compact />
-                {selected && <Check size={16} aria-hidden="true" />}
-              </span>
-              <span className="text-xs text-product">{scenario.stage}</span>
+              <span className="flex w-full items-center justify-between gap-1 text-xs text-product">{scenario.stage}{selected && <Check size={16} className="text-accent" aria-hidden="true" />}</span>
               <span className="text-sm font-semibold">{scenario.title}</span>
-              <span className="text-xs text-product">{scenario.purpose}</span>
               <Badge className={`mt-auto rounded-md ${outcomeColors[scenario.tone]}`}>{scenario.outcome}</Badge>
             </button>
           )
@@ -143,7 +139,6 @@ export default function SubmissionInputFlow({ draft, scenarios, loadingScenario,
           </div>
         </div>
       </Disclosure>
-      <SubmitBar approved={estimateCost(baseline)} proposed={estimateCost(root)} onRun={runCosting} submitting={submitting} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </section>
   )

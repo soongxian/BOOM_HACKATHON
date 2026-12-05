@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { api, errorMessage, isConflict, socketUrl, unreachable, type AuditEntry, type CatalogScenario, type FinanceAction, type Status, type Submission } from '@/api/client'
 import { applyPatches, label, type DraftPatch } from '@/utils/analysisPatches'
 import { reviewChanges } from '@/utils/changeReview'
-import { acceptSnapshot, isTerminal, readFrame, snapshot, submissionRequest } from '@/api/adapter'
+import { acceptSnapshot, isProcessingComplete, isTerminal, readFrame, snapshot, submissionRequest } from '@/api/adapter'
 import { demoDecision, demoSnapshots } from '@/mock/pipeline/demo'
 import { createScenarioDraft, scenarios, type Scenario } from '@/mock/data/scenarios'
 import type { CostingRequest } from '@/components/SubmissionInputFlow'
 import type { BomNode } from '@/mock/data/everydayProducts'
 
 const custom = scenarios.find(({ id }) => id === 'bicycle-custom')!
-type Connection = 'Connecting' | 'WebSocket' | 'Polling' | 'Offline demo' | 'Disconnected'
+type Connection = 'Connecting' | 'WebSocket' | 'Polling' | 'Complete' | 'Offline demo' | 'Disconnected'
 type Backend = 'Checking API' | 'API available' | 'Offline demo' | 'API error'
 
 export function useWorkspace() {
@@ -130,7 +130,9 @@ export function useWorkspace() {
     let stopped = false
     const { signal } = controller
     function cleanup() {
+      if (stopped) return
       stopped = true
+      signal.removeEventListener('abort', cleanup)
       clearTimeout(timer)
       if (socket) {
         socket.onclose = socket.onerror = socket.onmessage = socket.onopen = null
@@ -145,7 +147,10 @@ export function useWorkspace() {
       setSubmission((current) => acceptSnapshot(current, state))
       if (!isTerminal(state.status)) setLastProgress(state.status)
       if (state.status === 'FAILED') setError(typeof state.error === 'string' ? state.error : 'The pipeline failed.')
-      if (isTerminal(state.status)) cleanup()
+      if (isProcessingComplete(state.status)) {
+        setConnection('Complete')
+        cleanup()
+      }
     }
     async function poll() {
       if (stopped || signal.aborted) return
@@ -174,14 +179,17 @@ export function useWorkspace() {
     try {
       socket = new WebSocket(socketUrl(id, url))
       timer = setTimeout(fallback, 4500)
-      socket.onopen = () => { if (!stopped && !polling && !signal.aborted) setConnection('WebSocket') }
+      socket.onopen = () => {
+        if (stopped || polling || signal.aborted) return
+        // Only the connection handshake has a timeout; AI stages may be quiet for longer.
+        clearTimeout(timer)
+        setConnection('WebSocket')
+      }
       socket.onmessage = (event) => {
         if (stopped || polling || signal.aborted || typeof event.data !== 'string') return
         const state = readFrame(event.data, id)
         if (!state) return
-        clearTimeout(timer)
         receive(state)
-        if (!stopped) timer = setTimeout(fallback, 8000)
       }
       socket.onclose = socket.onerror = fallback
     } catch {

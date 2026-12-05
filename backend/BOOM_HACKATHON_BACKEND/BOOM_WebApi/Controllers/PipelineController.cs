@@ -197,23 +197,23 @@ public sealed class PipelineController(
         }
 
         using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync();
-        long lastEventId = 0;
+        uint? lastVersion = null;
         try
         {
             while (socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
             {
-                var events = await pipeline.GetEventsAfterAsync(id, lastEventId, cancellationToken);
-                if (events.Count > 0)
+                var state = await pipeline.GetAsync(id, cancellationToken);
+                if (state is null) break;
+
+                if (lastVersion != state.Version)
                 {
-                    lastEventId = events[events.Count - 1].Id;
-                    var latest = await pipeline.GetAsync(id, cancellationToken);
-                    if (latest is null) break;
-                    var bytes = JsonSerializer.SerializeToUtf8Bytes(new { snapshot = ToResponse(latest) }, JsonOptions);
+                    var bytes = JsonSerializer.SerializeToUtf8Bytes(new { snapshot = ToResponse(state) }, JsonOptions);
                     await socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancellationToken);
+                    lastVersion = state.Version;
                 }
 
-                var state = await pipeline.GetAsync(id, cancellationToken);
-                if (state is null || IsTerminal(state.Status)) break;
+                // Automated processing is complete; finance decisions are submitted separately.
+                if (state.Status == PipelineStatuses.AwaitingFinance || IsTerminal(state.Status)) break;
                 await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
             }
 

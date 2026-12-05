@@ -22,6 +22,7 @@ const { flattenBom, parseNonnegative, updatePart } = await import('../src/utils/
 const { reviewChanges } = await import('../src/utils/changeReview.ts')
 const { resolvePatch } = await import('../src/utils/analysisPatches.ts')
 const { unreachable } = await import('../src/api/client.ts')
+const { acceptSnapshot, isProcessingComplete, isTerminal } = await import('../src/api/adapter.ts')
 const { csvSample, jsonSample, parseErpBom } = await import('../src/utils/erpImport.ts')
 
 const part = (root, id) => flattenBom(root).find((node) => node.part_id === id)
@@ -124,4 +125,21 @@ test('ERP import rejects missing parents, duplicate siblings, cycles, and invali
   assert.throws(() => parseErpBom(csvSample.replace(',DEMO-ASSY,', 'DEMO-BOLT,DEMO-ASSY,'), 'CSV'), /Cycle/)
   assert.throws(() => parseErpBom(csvSample.replace('0.25', '-1'), 'CSV'), /unit_price.*nonnegative/)
   assert.throws(() => parseErpBom(jsonSample.replace('"qty_per": 4', '"qty_per": "4"'), 'JSON'), /qty_per.*nonnegative/)
+})
+
+
+test('tracking ends at finance review without making finance decisions terminal prematurely', () => {
+  for (const status of ['QUEUED', 'HARD_PASSED', 'AI_PASSED', 'COSTED', 'INVESTIGATED']) {
+    assert.equal(isProcessingComplete(status), false)
+  }
+  for (const status of ['AWAITING_FINANCE', 'APPROVED', 'REJECTED', 'BLOCKED_HARD_RULE', 'BLOCKED_AI_SEMANTIC', 'FAILED']) {
+    assert.equal(isProcessingComplete(status), true)
+  }
+  assert.equal(isTerminal('AWAITING_FINANCE'), false)
+  const awaiting = { submission_id: 'test', status: 'AWAITING_FINANCE' }
+  for (const status of ['APPROVED', 'REJECTED']) {
+    const decision = { ...awaiting, status }
+    assert.equal(acceptSnapshot(awaiting, decision), decision)
+    assert.equal(acceptSnapshot(decision, awaiting), decision)
+  }
 })

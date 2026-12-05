@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, errorMessage, socketUrl, unreachable, type AuditEntry, type CatalogScenario, type Decision, type Status, type Submission } from '@/api/client'
+import { api, errorMessage, isConflict, socketUrl, unreachable, type AuditEntry, type CatalogScenario, type FinanceAction, type Status, type Submission } from '@/api/client'
+import { applyPatches, label, type DraftPatch } from '@/utils/analysisPatches'
+import { reviewChanges } from '@/utils/changeReview'
 import { acceptSnapshot, isTerminal, readFrame, snapshot, submissionRequest } from '@/api/adapter'
 import { demoDecision, demoSnapshots } from '@/mock/pipeline/demo'
 import { createScenarioDraft, scenarios, type Scenario } from '@/mock/data/scenarios'
@@ -22,11 +24,16 @@ export function useWorkspace() {
   const [loadingScenario, setLoadingScenario] = useState(false)
   const [deciding, setDeciding] = useState(false)
   const [audit, setAudit] = useState<AuditEntry[]>([])
+  const [auditLoading, setAuditLoading] = useState(false)
+  const [auditError, setAuditError] = useState('')
+  const [mutations, setMutations] = useState<string[]>([])
+  const [mutating, setMutating] = useState(false)
   const [demoAudit, setDemoAudit] = useState<AuditEntry[]>([])
   const [requested, setRequested] = useState(false)
   const active = useRef<AbortController | null>(null)
   const scenarioRequest = useRef<AbortController | null>(null)
   const auditRequest = useRef<AbortController | null>(null)
+  const mutationRequest = useRef<AbortController | null>(null)
   const retry = useRef<CostingRequest | null>(null)
 
   useEffect(() => {
@@ -52,10 +59,12 @@ export function useWorkspace() {
       active.current?.abort()
       scenarioRequest.current?.abort()
       auditRequest.current?.abort()
+      mutationRequest.current?.abort()
     }
   }, [])
 
   async function selectScenario(scenario: Scenario) {
+    setMutations([])
     scenarioRequest.current?.abort()
     const controller = new AbortController()
     scenarioRequest.current = controller
@@ -162,7 +171,10 @@ export function useWorkspace() {
     }
   }
 
-  async function run(input: CostingRequest, threshold: string, cached = false) {
+  async function run(input: CostingRequest, threshold: string, cached = false, keepMutations = false) {
+    mutationRequest.current?.abort()
+    setMutating(false)
+    if (!keepMutations) setMutations([])
     active.current?.abort()
     const controller = new AbortController()
     active.current = controller
@@ -214,7 +226,52 @@ export function useWorkspace() {
     }
   }
 
-  async function decide(decision: Decision) {
+  async function applyAnalysisPatches(patches: DraftPatch[], threshold: string) {
+    if (!submission || !retry.current || running || deciding || mutating || !patches.length) return
+    const { baseline, proposed, change_notes, use_cached_ai } = submission.request
+    const next = applyPatches(proposed, patches)
+    const input = { ...retry.current, baseline, proposed: next, aiInstructions: change_notes }
+    setDraft({ scenarioId: input.scenarioId, baseline, proposed: next })
+    await run(input, threshold, use_cached_ai, true)
+  }
+
+  async function injectChanges(threshold: string) {
+    if (!submission || !retry.current || running || deciding || mutating) return
+    const controller = new AbortController()
+    mutationRequest.current?.abort()
+    mutationRequest.current = controller
+    const { signal } = controller
+    const { baseline, proposed, change_notes, use_cached_ai } = submission.request
+    const input = retry.current
+    setMutating(true)
+    setError('')
+    try {
+      let pair
+      if (connection === 'Offline demo') {
+        const available = scenarios.flatMap((scenario) => {
+          const differences = new Set(reviewChanges(scenario.baseline, scenario.proposed).map(({ id }) => id))
+          return reviewChanges(scenario.proposed, proposed).filter(({ id }) => differences.has(id))
+        })
+        if (!available.length) throw new Error('No more local mutations are available for this draft.')
+        const change = available[Math.floor(Math.random() * available.length)]
+        pair = { baseline, proposed: change.undo(proposed), mutations: [change.entity + ' · ' + change.label] }
+      } else {
+        pair = await api.inject(input.scenarioId, { baseline, proposed }, signal)
+      }
+      if (signal.aborted) return
+      if (!pair?.proposed) throw new Error('No proposed BOM was returned for the mutation.')
+      const descriptions = Array.isArray(pair.mutations) ? pair.mutations.map(label).filter(Boolean) : []
+      setMutations(descriptions.length ? descriptions : ['Random changes applied to the proposal.'])
+      setDraft({ scenarioId: input.scenarioId, baseline, proposed: pair.proposed })
+      await run({ ...input, baseline, proposed: pair.proposed, aiInstructions: change_notes }, threshold, use_cached_ai, true)
+    } catch (failure) {
+      if (!signal.aborted) setError(errorMessage(failure))
+    } finally {
+      if (!signal.aborted) setMutating(false)
+    }
+  }
+
+  async function decide(decision: FinanceAction) {
     if (!submission || submission.status !== 'AWAITING_FINANCE' || deciding) return
     const signal = active.current?.signal
     const current = submission
@@ -224,16 +281,34 @@ export function useWorkspace() {
       if (connection === 'Offline demo') {
         const next = demoDecision(current, decision)
         setSubmission(next)
-        setDemoAudit((entries) => [{ submission_id: next.submission_id, created_at: new Date().toISOString(), status: decision }, ...entries])
+        setDemoAudit((entries) => [{
+          submission_id: next.submission_id, created_at: new Date().toISOString(), status: next.status,
+          title: next.request.title, decision: next.decision, evidence: next,
+        }, ...entries])
       } else {
         const next = snapshot(await api.decide(current.submission_id, decision, signal), current.submission_id)
         if (signal?.aborted) return
         if (!next) throw new Error('The API returned an invalid decision snapshot.')
         if (isTerminal(next.status)) active.current?.abort()
         setSubmission((state) => acceptSnapshot(state, next))
+        void loadAudit()
       }
     } catch (failure) {
-      if (!signal?.aborted) setError(errorMessage(failure))
+      if (signal?.aborted) return
+      if (isConflict(failure)) {
+        setError('A Finance decision was already recorded or the submission changed. The latest state is being checked.')
+        try {
+          const latest = snapshot(await api.submission(current.submission_id, signal), current.submission_id)
+          if (!signal?.aborted && latest) {
+            setSubmission((state) => acceptSnapshot(state, latest))
+            if (isTerminal(latest.status)) active.current?.abort()
+            setError('The Finance decision conflicted. The latest submission is shown below.')
+            void loadAudit()
+          } else if (!signal?.aborted) setError('The Finance decision conflicted and the API returned no valid submission.')
+        } catch {
+          if (!signal?.aborted) setError('The Finance decision conflicted and the latest state could not be loaded.')
+        }
+      } else setError(errorMessage(failure))
     } finally {
       if (active.current?.signal === signal) setDeciding(false)
     }
@@ -241,9 +316,12 @@ export function useWorkspace() {
 
   async function loadAudit() {
     auditRequest.current?.abort()
+    setAuditError('')
+    setAuditLoading(false)
     if (backend === 'Offline demo') return
     const controller = new AbortController()
     auditRequest.current = controller
+    setAuditLoading(true)
     try {
       const entries = await api.audit(controller.signal)
       if (!controller.signal.aborted) {
@@ -251,7 +329,9 @@ export function useWorkspace() {
         setAudit(entries)
       }
     } catch (failure) {
-      if (!controller.signal.aborted && !unreachable(failure)) setError(errorMessage(failure))
+      if (!controller.signal.aborted) setAuditError(errorMessage(failure))
+    } finally {
+      if (!controller.signal.aborted) setAuditLoading(false)
     }
   }
 
@@ -259,6 +339,7 @@ export function useWorkspace() {
     active.current?.abort()
     scenarioRequest.current?.abort()
     auditRequest.current?.abort()
+    mutationRequest.current?.abort()
     retry.current = null
     setRequested(false)
     setSubmission(null)
@@ -270,6 +351,10 @@ export function useWorkspace() {
     setDeciding(false)
     setLoadingScenario(false)
     setDemoAudit([])
+    setAuditLoading(false)
+    setAuditError('')
+    setMutations([])
+    setMutating(false)
   }
 
   const cards: Scenario[] = backend === 'API available' && catalog.length ? catalog.flatMap((item) => {
@@ -287,7 +372,8 @@ export function useWorkspace() {
   return {
     backend, cards, draft, selectScenario, loadingScenario, updateDraft, requested, submission,
     connection, lastProgress, error, running, deciding, decide, run, reset, loadAudit,
-    audit: [...demoAudit, ...audit], canRetry: Boolean(retry.current) && !running,
-    retryCached: (threshold: string) => { if (retry.current) void run(retry.current, threshold, true) },
+    audit: [...demoAudit, ...audit], auditLoading, auditError, mutations, mutating, injectChanges, applyAnalysisPatches,
+    canRetry: Boolean(retry.current) && !running && !deciding && !mutating,
+    retryCached: (threshold: string) => { if (retry.current) void run(retry.current, threshold, true, true) },
   }
 }

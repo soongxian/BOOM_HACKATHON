@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { ClipboardCheck, FlaskConical, Layers3, Menu, RotateCcw, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import { Badge, Button, Card, Input, Label } from '@/components/ui'
+import { Badge, Button, Input, Label } from '@/components/ui'
 import SubmissionInputFlow, { type CostingRequest } from '@/components/SubmissionInputFlow'
 import PipelineAnalysis from '@/components/PipelineAnalysis'
+import FinanceAuditLog from '@/components/FinanceAuditLog'
+import VerificationSuiteView from '@/components/VerificationSuiteView'
 import { useWorkspace } from '@/hooks/useWorkspace'
 
 const views = [
@@ -13,11 +15,6 @@ const views = [
 ] as const
 
 type View = (typeof views)[number]['name']
-
-const placeholder = {
-  'Finance Audit Log': 'Finance sign-off records will appear here.',
-  'Verification Suite': 'Verification checks and their results will appear here.',
-} as const
 
 function Brand() {
   return (
@@ -146,25 +143,17 @@ export default function App() {
                     onSelect={workspace.selectScenario} onUpdate={workspace.updateDraft} onRun={submitCosting} />
                 ) : (
                   <PipelineAnalysis submission={workspace.submission} connection={workspace.connection} lastProgress={workspace.lastProgress}
-                    running={workspace.running} deciding={workspace.deciding} onDecision={(decision) => void workspace.decide(decision)} />
+                    running={workspace.running} deciding={workspace.deciding} mutating={workspace.mutating} mutations={workspace.mutations}
+                    onDecision={(decision) => void workspace.decide(decision)}
+                    onBack={() => { setWorkbenchTab('configure'); window.scrollTo({ top: 0 }) }}
+                    onRandomise={() => { window.scrollTo({ top: 0 }); void workspace.injectChanges(threshold) }}
+                    onApply={(patches) => { window.scrollTo({ top: 0 }); void workspace.applyAnalysisPatches(patches, threshold) }} />
                 )}
               </>
-            ) : (
-              <Card>
-                <h1 className="text-2xl font-bold">{view}</h1>
-                {view === 'Finance Audit Log' && workspace.audit.length ? (
-                  <ul className="mt-3 divide-y divide-line">
-                    {workspace.audit.map((entry, index) => (
-                      <li className="flex flex-wrap gap-2 py-2 text-sm" key={index}>
-                        <span className="break-all font-mono">{entry.submission_id ?? 'Submission'}</span>
-                        <span>{entry.status ?? (typeof entry.decision === 'string' ? entry.decision : 'Decision recorded')}</span>
-                        {entry.submission_id?.startsWith('demo-') && <Badge>Offline demo</Badge>}
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className="mt-2 text-sm text-muted">{placeholder[view]}</p>}
-              </Card>
-            )}
+            ) : view === 'Finance Audit Log' ? (
+              <FinanceAuditLog entries={workspace.audit} loading={workspace.auditLoading} error={workspace.auditError}
+                onRefresh={() => void workspace.loadAudit()} />
+            ) : <VerificationSuiteView />}
           </main>
         </div>
       </div>
